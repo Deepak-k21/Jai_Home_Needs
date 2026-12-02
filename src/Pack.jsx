@@ -13,10 +13,10 @@ function Label({ x, y, w, h, brand, size, rx = 3 }) {
   return (
     <g>
       <rect x={x} y={y} width={w} height={h} rx={rx} fill={LABEL} />
-      <text x={x + w / 2} y={y + h * 0.5} textAnchor="middle" fontFamily="Familjen Grotesk, sans-serif" fontWeight="700" fontSize="8.5" fill={INK}
+      <text x={x + w / 2} y={y + h * 0.5} textAnchor="middle" fontFamily="Outfit, sans-serif" fontWeight="700" fontSize="8.5" fill={INK}
         {...(long ? { textLength: w - 6, lengthAdjust: 'spacingAndGlyphs' } : {})}>{brand.toUpperCase()}</text>
       {size && h > 20 && (
-        <text x={x + w / 2} y={y + h * 0.5 + 10} textAnchor="middle" fontFamily="IBM Plex Mono, monospace" fontSize="6.5" fill="#5b554b">{size}</text>
+        <text x={x + w / 2} y={y + h * 0.5 + 10} textAnchor="middle" fontFamily="Outfit, sans-serif" fontSize="6.5" fill="#5b554b">{size}</text>
       )}
     </g>
   )
@@ -107,7 +107,7 @@ export default function Pack({ p, className }) {
         <circle cx={p.pack === 'kadai' ? 50 : 42} cy="64" r={flat ? 36 : 32} fill={mix(c, '#888', .3)} />
         <circle cx={p.pack === 'kadai' ? 50 : 42} cy="64" r={flat ? 33 : 26} fill={c} />
         <path d={`M${p.pack === 'kadai' ? 34 : 26} 50 Q${p.pack === 'kadai' ? 40 : 32} 42 ${p.pack === 'kadai' ? 50 : 42} 41`} stroke="#fff" strokeOpacity=".25" strokeWidth="3" fill="none" strokeLinecap="round" />
-        <text x={p.pack === 'kadai' ? 50 : 42} y="67" textAnchor="middle" fontFamily="Familjen Grotesk, sans-serif" fontWeight="700" fontSize="8" fill="#fff" opacity=".75">{brand.toUpperCase()}</text>
+        <text x={p.pack === 'kadai' ? 50 : 42} y="67" textAnchor="middle" fontFamily="Outfit, sans-serif" fontWeight="700" fontSize="8" fill="#fff" opacity=".75">{brand.toUpperCase()}</text>
       </>)
       break
     }
@@ -146,7 +146,7 @@ export default function Pack({ p, className }) {
         <polygon points="64,24 72,18 72,104 64,110" fill={d} />
         <rect x="34" y="24" width="30" height="86" fill={c} />
         <rect x="37" y="44" width="24" height="44" rx="2" fill={LABEL} />
-        <text transform="translate(52 66) rotate(-90)" textAnchor="middle" fontFamily="Familjen Grotesk, sans-serif" fontWeight="700" fontSize="7.5" fill={INK}
+        <text transform="translate(52 66) rotate(-90)" textAnchor="middle" fontFamily="Outfit, sans-serif" fontWeight="700" fontSize="7.5" fill={INK}
           {...(brand.length > 7 ? { textLength: 40, lengthAdjust: 'spacingAndGlyphs' } : {})}>{brand.toUpperCase()}</text>
       </>)
       break

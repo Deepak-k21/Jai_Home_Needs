@@ -59,7 +59,7 @@ export function RotatingText({ words, interval = 2600, className = '' }) {
 }
 
 /* ---------- ClickSpark ---------- */
-export function ClickSpark({ children, color = '#1c1a17', count = 8, radius = 18, size = 9, duration = 380 }) {
+export function ClickSpark({ children, color = '#0081a7', count = 8, radius = 18, size = 9, duration = 380 }) {
   const wrap = useRef(null)
   const canvas = useRef(null)
   const sparks = useRef([])

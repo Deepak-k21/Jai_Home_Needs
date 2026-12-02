@@ -433,7 +433,7 @@ function ProductForm({ editing, byId, done }) {
       <aside className="pform-preview">
         <p className="eyebrow">How customers see it</p>
         <article className="item">
-          <div className={`shelf ${photoKind(preview) ? `ph-${photoKind(preview)}` : ''}`} style={{ '--tint': mix(f.color, '#f3ecdf', 0.84) }}>
+          <div className={`shelf ${photoKind(preview) ? `ph-${photoKind(preview)}` : ''}`} style={{ '--tint': mix(f.color, '#f3f2ef', 0.86) }}>
             {f.tag && <span className="flag">{f.tag}</span>}
             <Art key={f.image || 'none'} p={preview} className="pack" />
             <div className="shelf-edge" />

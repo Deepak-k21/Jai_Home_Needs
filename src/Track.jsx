@@ -19,29 +19,29 @@ function RouteMap({ order, stage, prog }) {
   return (
     <div className="map" aria-label={pickup ? 'Pickup at the store' : `Rider is ${stage >= 3 ? 'at your door' : stage === 2 ? 'on the way' : 'at the store'}`}>
       <svg viewBox="0 0 600 210" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
-        <g stroke="#d9cfbd" strokeWidth="1">
+        <g stroke="#dedbd4" strokeWidth="1">
           {[30, 70, 110, 150, 190].map((y) => <line key={y} x1="0" y1={y} x2="600" y2={y + (y % 3) * 4} />)}
           {[60, 140, 220, 300, 380, 460, 540].map((x) => <line key={x} x1={x} y1="0" x2={x + 18} y2="210" />)}
         </g>
-        <path d="M-10 190 L 610 20" stroke="#cdbf9f" strokeWidth="26" />
-        <path d="M-10 190 L 610 20" stroke="#fbf6ea" strokeWidth="1.5" strokeDasharray="10 10" />
-        <text x="410" y="66" transform="rotate(-15 410 66)" fontFamily="IBM Plex Mono, monospace" fontSize="10" fill="#6b6255" letterSpacing="2">SATHY ROAD</text>
-        {!pickup && <path ref={path} d={ROUTE} stroke="#1c1a17" strokeWidth="2.5" fill="none" strokeDasharray="2 6" strokeLinecap="round" />}
+        <path d="M-10 190 L 610 20" stroke="#ffffff" strokeWidth="26" />
+        <path d="M-10 190 L 610 20" stroke="#e2dfd8" strokeWidth="1.5" strokeDasharray="10 10" />
+        <text x="410" y="66" transform="rotate(-15 410 66)" fontFamily="Outfit, sans-serif" fontSize="10" fill="#3d5660" letterSpacing="2">SATHY ROAD</text>
+        {!pickup && <path ref={path} d={ROUTE} stroke="#0081a7" strokeWidth="2.5" fill="none" strokeDasharray="2 6" strokeLinecap="round" />}
         <g transform="translate(70 150)">
-          <rect x="-15" y="-15" width="30" height="30" rx="4" fill="#1e4a30" />
-          <text y="6" textAnchor="middle" fontFamily="Fraunces, serif" fontWeight="800" fontSize="17" fill="#f2c230">J</text>
+          <rect x="-15" y="-15" width="30" height="30" rx="4" fill="#0081a7" />
+          <text y="6" textAnchor="middle" fontFamily="Archivo Black, sans-serif" fontSize="16" fill="#ffffff">J</text>
         </g>
-        <text x="70" y="186" textAnchor="middle" fontFamily="Familjen Grotesk, sans-serif" fontSize="11" fontWeight="600" fill="#1c1a17">Jai Home Needs</text>
+        <text x="70" y="186" textAnchor="middle" fontFamily="Outfit, sans-serif" fontSize="11" fontWeight="600" fill="#13303a">Jai Home Needs</text>
         {!pickup && <>
           <g transform="translate(548 62)">
-            <path d="M0 -20 C 11 -20 14 -8 0 8 C -14 -8 -11 -20 0 -20 Z" fill="#b3261e" />
-            <circle cy="-11" r="4" fill="#fbf6ea" />
+            <path d="M0 -20 C 11 -20 14 -8 0 8 C -14 -8 -11 -20 0 -20 Z" fill="#bc6c25" />
+            <circle cy="-11" r="4" fill="#ffffff" />
           </g>
-          <text x="548" y="92" textAnchor="middle" fontFamily="Familjen Grotesk, sans-serif" fontSize="11" fontWeight="600" fill="#1c1a17">{order.area.name}</text>
+          <text x="548" y="92" textAnchor="middle" fontFamily="Outfit, sans-serif" fontSize="11" fontWeight="600" fill="#13303a">{order.area.name}</text>
           {stage >= 1 && <g className="rider" style={{ transform: `translate(${pt.x}px, ${pt.y}px)` }}>
-            <rect x={stage >= 3 ? -22 : -34} y="-38" width={stage >= 3 ? 44 : 68} height="22" rx="11" fill="#1c1a17" stroke="#f3ecdf" strokeWidth="3" />
-            <text y="-23" textAnchor="middle" fontFamily="IBM Plex Mono, monospace" fontSize="12" fontWeight="600" fill="#f2c230">{stage >= 3 ? 'Here' : 'Murugan'}</text>
-            <circle r="6" fill="#f2c230" stroke="#1c1a17" strokeWidth="2.5" />
+            <rect x={stage >= 3 ? -22 : -34} y="-38" width={stage >= 3 ? 44 : 68} height="22" rx="11" fill="#13303a" stroke="#ffffff" strokeWidth="3" />
+            <text y="-23" textAnchor="middle" fontFamily="Outfit, sans-serif" fontSize="12" fontWeight="600" fill="#ecd3a3">{stage >= 3 ? 'Here' : 'Murugan'}</text>
+            <circle r="6" fill="#dda15e" stroke="#13303a" strokeWidth="2.5" />
           </g>}
         </>}
       </svg>

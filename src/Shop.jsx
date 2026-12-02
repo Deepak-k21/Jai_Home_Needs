@@ -67,7 +67,7 @@ function AddControl({ p, qty, add, setQty }) {
           </motion.div>
         ) : (
           <motion.div key="add" initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.9 }} transition={{ duration: 0.16 }}>
-            <ClickSpark color="#2d5e3a">
+            <ClickSpark color="#dda15e">
               <button type="button" ref={btn} className="add" onClick={() => add(p.id, btn.current)} aria-label={`Add ${p.name} to bill`}>
                 Add <span aria-hidden="true">+</span>
               </button>
@@ -83,7 +83,7 @@ function Item({ p, qty, add, setQty }) {
   const off = p.mrp - p.price
   return (
     <article className={`item ${qty ? 'in-bill' : ''} ${p.stock <= 0 ? 'is-out' : ''}`}>
-      <div className={`shelf ${photoKind(p) ? `ph-${photoKind(p)}` : ''}`} style={{ '--tint': mix(p.color, '#f3ecdf', 0.84) }}>
+      <div className={`shelf ${photoKind(p) ? `ph-${photoKind(p)}` : ''}`} style={{ '--tint': mix(p.color, '#f3f2ef', 0.86) }}>
         {p.tag && <span className="flag">{p.tag}</span>}
         <Art p={p} className="pack" />
         <div className="shelf-edge" />

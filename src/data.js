@@ -133,10 +133,10 @@ export const PRODUCTS = RAW.map(([aisle, brand, name, size, mrp, price, pack, co
 export const BY_ID = Object.fromEntries(PRODUCTS.map((p) => [p.id, p]))
 
 export const DEALS = [
-  { id: 'd1', kicker: 'Cookware week', title: 'Up to 30% off cookers, pans and tawas', note: 'Prestige, Pigeon and Butterfly in aisle 07', color: '#1e4a30', ink: '#f2c230', aisle: 'kitchen' },
-  { id: 'd2', kicker: 'Monthly list', title: '₹50 off bills over ₹1,500', note: 'Applied at billing, no code needed', color: '#b3261e', ink: '#fbf3e4', aisle: 'staples' },
-  { id: 'd3', kicker: 'Made at Jai Kitchen', title: 'Fresh murukku and boondi, packed this morning', note: 'Aisle 05, while it lasts', color: '#f2c230', ink: '#1c1a17', aisle: 'snacks' },
-  { id: 'd4', kicker: 'Margazhi', title: 'Kolam stencils and deepam oil', note: 'Aisle 10 and 11', color: '#2b3a67', ink: '#fbf3e4', aisle: 'fancy' },
+  { id: 'd1', kicker: 'Cookware week', title: 'Up to 30% off cookers, pans and tawas', note: 'Prestige, Pigeon and Butterfly in aisle 07', color: '#0081a7', ink: '#ffffff', aisle: 'kitchen' },
+  { id: 'd2', kicker: 'Monthly list', title: '₹50 off bills over ₹1,500', note: 'Applied at billing, no code needed', color: '#a5561c', ink: '#fffdf8', aisle: 'staples' },
+  { id: 'd3', kicker: 'Made at Jai Kitchen', title: 'Fresh murukku and boondi, packed this morning', note: 'Aisle 05, while it lasts', color: '#ecd3a3', ink: '#13303a', aisle: 'snacks' },
+  { id: 'd4', kicker: 'Margazhi', title: 'Kolam stencils and deepam oil', note: 'Aisle 10 and 11', color: '#00607d', ink: '#ecd3a3', aisle: 'fancy' },
 ]
 
 export const inr = (n) => '₹' + Math.round(n).toLocaleString('en-IN')
