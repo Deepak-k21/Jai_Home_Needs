@@ -66,8 +66,7 @@ const catalog = box({ list: [], ready: false, open: true, error: '' })
 let saving = 0
 export async function refreshCatalog(fresh = true) {
   try {
-    const { products, open, down } = await call('products', { query: fresh ? `&fresh=${Date.now()}` : '' })
-    if (down && catalog.get().ready) throw new Error('The shop system is not answering. Please try again in a minute.')
+    const { products, open } = await call('products', { query: fresh ? `&fresh=${Date.now()}` : '' })
     if (!saving) catalog.set({ list: products, ready: true, open, error: '' })
   } catch (e) { catalog.set({ ...catalog.get(), error: e.message }) }
 }
@@ -87,6 +86,10 @@ export const updateProduct = (id, product) => save(patch(id, () => product), { i
 export const adjustStock = (id, add) => save(patch(id, (p) => ({ stock: Math.max(0, p.stock + add) })), { id, add })
 export const addProduct = (product) => save((l) => l, { product })
 export const deleteProduct = (id) => save((l) => l.filter((p) => p.id !== id), { id, remove: true })
+
+export async function setTakingOrders(open) {
+  try { await call('open', { body: { open }, staff: true }); await refreshCatalog() } catch (e) { catalog.set({ ...catalog.get(), error: `Not saved. ${e.message}` }) }
+}
 
 export function useCatalog() {
   const c = catalog.use()

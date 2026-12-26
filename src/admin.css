@@ -229,3 +229,8 @@ img.thumb { mix-blend-mode: multiply; }
   .orders-panel td:nth-child(2), .orders-panel td:nth-child(5), .orders-panel td:nth-child(7) { text-align: right; }
   .panel.orders-panel .tbl td:nth-child(4) { display: none; }
 }
+
+.taking { display: flex; align-items: center; justify-content: space-between; gap: 18px; margin-bottom: 16px; padding: 14px 18px; border-radius: 14px; background: #fff; border: 1px solid var(--hair-2); }
+.taking p { font-size: 14px; margin-top: 2px; }
+.taking.off { background: #f3dccb; border-color: transparent; }
+.taking .switch { flex: none; }

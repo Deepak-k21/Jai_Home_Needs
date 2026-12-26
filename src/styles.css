@@ -620,13 +620,10 @@ body { font-synthesis: none; }
 .pay .btn-line.sm { min-height: 40px; }
 .pay-scan { display: grid; grid-template-columns: 168px 1fr; gap: 16px; align-items: center; }
 .qr { width: 168px; height: 168px; object-fit: contain; border-radius: 10px; background: #fff; }
-.empty-qr { border: 2px dashed var(--ink-3); display: grid; place-content: center; text-align: center; gap: 4px; padding: 14px; font-size: 13px; color: var(--ink-2); }
-.empty-qr b { font-size: 17px; color: var(--ink); }
 .pay-how { display: grid; gap: 8px; justify-items: start; font-size: 14.5px; }
 .pay-id { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
 .pay-id > div { display: grid; gap: 2px; min-width: 0; }
 .pay-id b { font-size: 18px; overflow-wrap: anywhere; user-select: all; }
-.pay-id b.todo { font-size: 15px; font-weight: 500; color: var(--ink-3); }
 .proof { display: flex; gap: 14px; align-items: flex-start; background: var(--paper); }
 .proof > div { display: grid; gap: 6px; justify-items: start; min-width: 0; }
 .proof img { width: 74px; max-height: 132px; object-fit: cover; object-position: top; border-radius: 8px; box-shadow: 0 0 0 1px var(--hair-2); }
@@ -689,3 +686,5 @@ button, a, label, select { touch-action: manipulation; }
 .proof-view img { max-width: 100%; max-height: 80dvh; border-radius: 12px; }
 .ticket > .link { justify-self: start; min-height: 40px; font-family: var(--f-body); }
 .tickets { align-items: start; }
+.co-note { font-size: 13.5px; margin: 14px 0; }
+#root { overflow-x: clip; } /* the little sparks near the edge must not widen the page */

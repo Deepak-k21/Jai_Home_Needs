@@ -10,32 +10,34 @@ Online ordering for **Jai Home Needs** (ஜெய் ஹோம் நீட்�
 
 `/counter` and `/admin` ask for the staff password.
 
-## Set up on Vercel (once)
+## Put it online (Cloudflare, free plan)
 
-1. In the Vercel project, open **Storage** and add **Supabase** (free plan), connected to this project.
-   It adds `POSTGRES_URL`. The tables and starting products are created on the first visit; there is no SQL to run.
-2. In **Settings > Environment Variables**, add `STAFF_PASSWORD`: a password of 8 or more letters and numbers. Never put it in this repo.
-3. **Redeploy**, so the site picks these up. Until then the shop can be browsed but not ordered from.
+The pages, the server and the database are all in one free Cloudflare account. It should be the shop owner's account.
 
-Changing `STAFF_PASSWORD` and redeploying signs every staff device out.
+1. `npx wrangler login` and sign in. `npx wrangler whoami` shows which account will be used.
+2. `npm run release` builds and publishes the shop. The first time it also makes the database, and prints the address (`....workers.dev`).
+3. `npx wrangler secret put STAFF_PASSWORD` and type a password of 8 or more letters and numbers. Ordering is off until this is set. Never put it in this repo.
+
+After changing the code, run `npm run release` again. Orders, stock and prices are kept.
+Changing `STAFF_PASSWORD` signs every staff device out.
 
 ## Before customers use it
 
-- **UPI QR:** save the picture as `src/assets/payment/upi-qr.png` (or `.jpg`).
-- **UPI ID, opening hours, delivery areas and charges:** `src/data.js`.
-- **Prices and stock:** `/admin`. The starting numbers are placeholders.
+- **Prices and stock:** check them all in `/admin`. The starting numbers are not the shop's real ones.
+- **Turn on online orders:** the switch at the top of `/admin`. It is off on a new site. Turn it off again for holidays.
+- **UPI:** save the QR picture as `src/assets/payment/upi-qr.png` (or `.jpg`) and put the UPI ID in `src/data.js`. Each option shows at checkout only after it is added.
+- **Opening hours, delivery areas and charges:** `src/data.js`.
 
 ## Good to know
 
 - A payment screenshot can be faked. Tick "Payment received" only when the money shows in the bank or UPI app.
 - The counter and admin screens show the last 8 days. Orders are deleted after a year, payment screenshots after 30 days.
-- Supabase's free plan pauses a project after about a week with little use. The shop can then be looked at but not ordered from.
-  To wake it: Supabase dashboard > the project > **Resume project**. Nothing is lost.
-- The free plan has no automatic backups. In Supabase, orders are in the `shop` schema, table `orders`.
+- Free plan limits each day: 100,000 server requests, 5 million database rows read, 100,000 written. A counter screen open 14 hours uses about 3,400 requests.
+- To undo a bad mistake, the database can go back to any minute of the last 7 days: `npx wrangler d1 time-travel restore jaihomeneeds --timestamp=...`.
 
 ## Code
 
-- `api/index.js` is the only server function; its logic is in `server/shop.js`, and the tables and connection in `server/db.js`.
+- `worker/index.js` answers `/api`; its logic is in `server/shop.js`, and the database tables in `server/db.js`.
 - `src/totals.js` works out the bill for both the site and the server. The server never trusts prices sent by a phone.
 - `server/catalog.js` holds the starting products, copied to the database once.
 - Photos in `src/assets/products/` are named after brand and product, e.g. `aavin-toned-milk.jpg`. Sources and licences are in [PHOTO_CREDITS.md](PHOTO_CREDITS.md).

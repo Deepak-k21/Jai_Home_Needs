@@ -6,21 +6,19 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
-    "preview": "vite preview"
+    "release": "vite build && wrangler deploy"
   },
   "dependencies": {
-    "@vercel/functions": "^4.0.8",
     "motion": "^11.18.2",
-    "pg": "^8.23.1",
     "react": "^18.3.1",
     "react-dom": "^18.3.1"
   },
   "devDependencies": {
-    "@electric-sql/pglite": "^0.6.4",
     "@vitejs/plugin-react": "^4.3.4",
-    "vite": "^5.4.11"
+    "vite": "^5.4.11",
+    "wrangler": "^4.177.0"
   },
   "engines": {
-    "node": ">=18"
+    "node": ">=22"
   }
 }

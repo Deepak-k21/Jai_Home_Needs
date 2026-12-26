@@ -7,6 +7,7 @@ import Art, { photoKind } from './Art.jsx'
 import Bill from './Bill.jsx'
 import { totals } from './totals.js'
 import Checkout from './Checkout.jsx'
+import { UPI_WAYS } from './Pay.jsx'
 import { go } from './nav.js'
 import { RotatingText, ClickSpark, ScrollVelocity, Stack, CountUp } from './bits.jsx'
 
@@ -42,7 +43,7 @@ function Signboard({ area, setArea }) {
 }
 
 function Ticker() {
-  const bits = [`Free delivery on bills of ₹${RULES.freeOver} or more`, `₹${RULES.bigBillOff} off bills of ₹${RULES.bigBillOver.toLocaleString('en-IN')} or more`, 'Pay by UPI or cash on delivery', 'Follow your order live', 'Or pick it up at the counter']
+  const bits = [`Free delivery on bills of ₹${RULES.freeOver} or more`, `₹${RULES.bigBillOff} off bills of ₹${RULES.bigBillOver.toLocaleString('en-IN')} or more`, UPI_WAYS.length ? 'Pay by UPI or cash on delivery' : 'Pay cash on delivery', 'Follow your order live', 'Or pick it up at the counter']
   return (
     <ScrollVelocity baseVelocity={-36} className="ticker">
       {bits.map((b) => <span key={b} className="tick">{b}<i aria-hidden="true">✱</i></span>)}
@@ -238,7 +239,7 @@ export default function Shop({ route, cart, add, setQty, clear }) {
           )}
 
           {!ready && <p className="loading">{error || 'Opening the shop…'}{error && <> <button type="button" className="link" onClick={() => refreshCatalog()}>Try again</button></>}</p>}
-          {ready && !taking && <p className="counter-msg">Online ordering opens soon. To order today, call <a href={`tel:${STORE.tel}`}>{STORE.phone}</a>.</p>}
+          {ready && !taking && <p className="counter-msg">We’re not taking online orders right now. To order, call <a href={`tel:${STORE.tel}`}>{STORE.phone}</a>.</p>}
           {ready && groups.length === 0 && (
             <div className="empty">
               <p>Nothing on the shelves matches “{q}”.</p>

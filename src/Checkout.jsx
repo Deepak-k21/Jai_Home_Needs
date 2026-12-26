@@ -4,7 +4,7 @@ import { motion } from 'motion/react'
 import { AREAS, STORE, inr, isUpi, openNow, payLabel } from './data.js'
 import { totals } from './totals.js'
 import { go } from './nav.js'
-import Pay from './Pay.jsx'
+import Pay, { UPI_WAYS } from './Pay.jsx'
 import { call, keepMyOrder, keyForNextOrder, refreshCatalog, useCat, useKept } from './store.js'
 
 const HALF = 30 * 60000
@@ -26,7 +26,7 @@ export default function Checkout({ cart, mode, setMode, bag, area, setArea, onCl
   const saved = (() => { try { return JSON.parse(localStorage.getItem('jhn.me')) || {} } catch { return {} } })()
   const [f, setF] = useKept('jhn.form', { name: saved.name || '', phone: saved.phone || '', door: saved.door || '', street: saved.street || '', landmark: saved.landmark || '', note: '' })
   const [whenPick, setWhen] = useKept('jhn.when', 'now')
-  const [payPick, setPay] = useKept('jhn.pay', 'upi-scan')
+  const [payPick, setPay] = useKept('jhn.pay', UPI_WAYS[0] || 'cash')
   const [proof, setProof] = useState(null) // { url, amount } of the payment screenshot
   const [tries, setTries] = useState(0)
   const tried = tries > 0
@@ -35,12 +35,12 @@ export default function Checkout({ cart, mode, setMode, bag, area, setArea, onCl
   const form = useRef(null)
   const first = useRef(null)
   const a = AREAS.find((x) => x.id === area) || AREAS[0]
-  const { byId: BY_ID } = useCat()
+  const { byId: BY_ID, open: taking } = useCat()
   const t = totals(cart, mode, bag, BY_ID)
   const later = slots(a.eta)
   const open = openNow()
   const when = later.includes(whenPick) ? whenPick : open ? 'now' : later[0]
-  const pays = ['upi-scan', 'upi-id', 'cash', ...(mode === 'pickup' ? ['card'] : [])]
+  const pays = [...UPI_WAYS, 'cash', ...(mode === 'pickup' ? ['card'] : [])]
   const pay = pays.includes(payPick) ? payPick : 'cash'
 
   useEffect(() => {
@@ -169,7 +169,7 @@ export default function Checkout({ cart, mode, setMode, bag, area, setArea, onCl
           </div>
           {isUpi(pay)
             ? <Pay pay={pay} amount={t.grand} proof={proof} setProof={setProof} error={tried ? err.proof : ''} />
-            : <p className="muted">{mode === 'pickup' ? 'Pay when you collect your bag.' : `Keep ${inr(t.grand)} ready for the delivery person.`} No screenshot needed.</p>}
+            : <p className="muted">{mode === 'pickup' ? 'Pay when you collect your bag.' : `Keep ${inr(t.grand)} ready for the delivery person.`}</p>}
         </fieldset>
 
         <label className="fld">
@@ -177,13 +177,15 @@ export default function Checkout({ cart, mode, setMode, bag, area, setArea, onCl
           <input value={f.note} onChange={set('note')} placeholder="E.g. Ring the bell twice, or swap with a smaller size" />
         </label>
 
+        <p className="muted co-note">The shop uses your name, number and address only for this order. To change or cancel it, call <a href={`tel:${STORE.tel}`}>{STORE.phone}</a>.</p>
+
         <div className="modal-foot">
           <div className="tnum">
-            <span className="muted">{t.count} items · {mode === 'pickup' ? 'pickup' : t.delivery ? `delivery ${inr(t.delivery)}` : 'free delivery'}</span>
+            <span className="muted">{t.count} {t.count === 1 ? 'item' : 'items'} · {mode === 'pickup' ? 'pickup' : t.delivery ? `delivery ${inr(t.delivery)}` : 'free delivery'}</span>
             <b>{inr(t.grand)}</b>
           </div>
-          <button type="submit" className="cta" disabled={busy}>{busy ? 'Placing order…' : 'Place order'}</button>
-          {failed && <p className="foot-note bad-note" role="alert">{failed}</p>}
+          <button type="submit" className="cta" disabled={busy || !taking}>{busy ? 'Placing order…' : 'Place order'}</button>
+          {(failed || !taking) && <p className="foot-note bad-note" role="alert">{failed || `The shop is not taking online orders right now. Please call ${STORE.phone}.`}</p>}
         </div>
       </motion.form>
     </motion.div>

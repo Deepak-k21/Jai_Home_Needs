@@ -5,7 +5,7 @@ import Pack, { mix } from './Pack.jsx'
 import Art, { fileToSmallDataUrl, photoKind } from './Art.jsx'
 import {
   useCat, useOrders, useNow, STAGES, LOW_STOCK, dayTime,
-  adjustStock, updateProduct, addProduct, deleteProduct, signOut,
+  adjustStock, updateProduct, addProduct, deleteProduct, signOut, setTakingOrders,
 } from './store.js'
 
 const AISLE = Object.fromEntries(AISLES.map((a) => [a.id, a]))
@@ -451,7 +451,7 @@ function ProductForm({ editing, byId, done }) {
 
 /* ------------------------------------------------------------ page */
 export default function Admin() {
-  const { list, byId, error } = useCat()
+  const { list, byId, error, ready, open } = useCat()
   const { list: allOrders, error: ordersError } = useOrders()
   const [tab, setTab] = useState('overview')
   const [filter, setFilter] = useState('all')
@@ -473,6 +473,19 @@ export default function Admin() {
       </nav>
 
       {(error || ordersError) && <p className="counter-msg bad" role="alert">{error || ordersError}</p>}
+
+      {ready && (
+        <section className={`taking ${open ? '' : 'off'}`}>
+          <div>
+            <b>{open ? 'Taking online orders' : 'Online orders are off'}</b>
+            <p>{open ? 'Turn this off for holidays or when the shop can’t deliver.' : 'Customers can look around but not order. Check your prices and stock, then turn this on.'}</p>
+          </div>
+          <label className="switch">
+            <input type="checkbox" role="switch" checked={open} aria-label="Take online orders" onChange={(e) => setTakingOrders(e.target.checked)} />
+            <span aria-hidden="true" />
+          </label>
+        </section>
+      )}
 
       {tab === 'overview' && <Overview orders={allOrders} list={list} byId={byId} go={go} />}
       {tab === 'stock' && <Stock list={list} filter={filter} setFilter={setFilter} onEdit={(id) => { setEditing(id); setTab('add'); window.scrollTo(0, 0) }} />}

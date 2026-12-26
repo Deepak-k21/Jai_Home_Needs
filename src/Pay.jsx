@@ -5,6 +5,8 @@ import { fileToSmallDataUrl } from './Art.jsx'
 
 const qrFiles = import.meta.glob('./assets/payment/upi-qr.{png,jpg,jpeg,webp}', { eager: true, query: '?url', import: 'default' })
 const QR = Object.values(qrFiles)[0] || null
+/** a UPI option is offered only once the shop's real QR or UPI ID has been added */
+export const UPI_WAYS = [QR && 'upi-scan', PAYMENT.upiId && 'upi-id'].filter(Boolean)
 
 function Copy({ text, label }) {
   const [state, setState] = useState('')
@@ -37,22 +39,20 @@ export default function Pay({ pay, amount, proof, setProof, error }) {
 
       {pay === 'upi-scan' ? (
         <div className="pay-scan">
-          {QR
-            ? <img className="qr" src={QR} alt={`UPI QR code for ${PAYMENT.payee}`} />
-            : <div className="qr empty-qr"><b>QR code</b><span>The shop’s UPI QR will show here</span></div>}
+          <img className="qr" src={QR} alt={`UPI QR code for ${PAYMENT.payee}`} />
           <div className="pay-how">
             <p>Scan this with GPay, PhonePe, Paytm or any UPI app.</p>
-            <p className="muted">Ordering on this phone? Save the QR, then choose it from your gallery inside the UPI app’s scanner. Or pay by UPI ID.</p>
-            {QR && <a className="btn-line sm" href={QR} download="jai-home-needs-upi-qr">Save QR</a>}
+            <p className="muted">Ordering on this phone? Save the QR, then choose it from your gallery inside the UPI app’s scanner.{PAYMENT.upiId ? ' Or pay by UPI ID.' : ''}</p>
+            <a className="btn-line sm" href={QR} download="jai-home-needs-upi-qr">Save QR</a>
           </div>
         </div>
       ) : (
         <div className="pay-id">
           <div>
             <span className="muted">UPI ID of {PAYMENT.payee}</span>
-            <b className={PAYMENT.upiId ? '' : 'todo'}>{PAYMENT.upiId || 'The shop’s UPI ID will show here'}</b>
+            <b>{PAYMENT.upiId}</b>
           </div>
-          {PAYMENT.upiId && <Copy text={PAYMENT.upiId} label="Copy UPI ID" />}
+          <Copy text={PAYMENT.upiId} label="Copy UPI ID" />
         </div>
       )}
 
