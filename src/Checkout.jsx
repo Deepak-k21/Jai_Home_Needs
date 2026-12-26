@@ -1,66 +1,82 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react'
+import React, { useEffect, useRef, useState } from 'react'
 import { motion } from 'motion/react'
-import { AREAS, STORE, inr } from './data.js'
+import { AREAS, STORE, inr, openNow } from './data.js'
 import { totals } from './Bill.jsx'
-import { addOrder, useCat } from './store.js'
+import Pay from './Pay.jsx'
+import { saveMyOrder, useCat, useKept } from './store.js'
+import { isUpi, linesOf, newOrderId, payLabel, whatsappUrl } from './order.js'
 
-function slots(eta) {
-  const out = []
-  const d = new Date(Date.now() + (eta + 30) * 60000)
-  d.setMinutes(d.getMinutes() < 30 ? 30 : 60, 0, 0)
-  while (d.getHours() < STORE.closes && out.length < 8) {
-    const e = new Date(d.getTime() + 30 * 60000)
-    const f = (x) => x.toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' })
-    out.push(`${f(d)} – ${f(e)}`)
-    d.setMinutes(d.getMinutes() + 30)
+const HALF = 30 * 60000
+/** half-hour slots inside opening hours: the rest of today, or tomorrow once today is over */
+function slots(eta, now = new Date()) {
+  const at = (day, h) => new Date(now.getFullYear(), now.getMonth(), now.getDate() + day, h).getTime()
+  const f = (x) => new Date(x).toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' })
+  const from = (day) => {
+    const out = []
+    let t = Math.max(Math.ceil((now.getTime() + eta * 60000 + HALF) / HALF) * HALF, at(day, STORE.opens) + HALF)
+    for (; t < at(day, STORE.closes) && out.length < 8; t += HALF) out.push(`${day ? 'Tomorrow ' : ''}${f(t)} – ${f(t + HALF)}`)
+    return out
   }
-  return out
+  const today = from(0)
+  return today.length ? today : from(1)
 }
 
 export default function Checkout({ cart, mode, setMode, bag, area, setArea, onClose, clear }) {
   const saved = (() => { try { return JSON.parse(localStorage.getItem('jhn.me')) || {} } catch { return {} } })()
-  const [f, setF] = useState({ name: saved.name || '', phone: saved.phone || '', door: saved.door || '', street: saved.street || '', landmark: saved.landmark || '', note: '' })
-  const [when, setWhen] = useState('now')
-  const [pay, setPay] = useState('upi')
-  const [tried, setTried] = useState(false)
+  const [f, setF] = useKept('jhn.form', { name: saved.name || '', phone: saved.phone || '', door: saved.door || '', street: saved.street || '', landmark: saved.landmark || '', note: '' })
+  const [whenPick, setWhen] = useKept('jhn.when', 'now')
+  const [payPick, setPay] = useKept('jhn.pay', 'upi-scan')
+  const [proof, setProof] = useState(null) // { url, amount } of the payment screenshot
+  const [tries, setTries] = useState(0)
+  const tried = tries > 0
+  const form = useRef(null)
   const first = useRef(null)
-  const a = AREAS.find((x) => x.id === area)
+  const a = AREAS.find((x) => x.id === area) || AREAS[0]
   const { byId: BY_ID } = useCat()
   const t = totals(cart, mode, bag, BY_ID)
-  const later = useMemo(() => slots(a.eta), [a.eta])
+  const later = slots(a.eta)
+  const open = openNow()
+  const when = later.includes(whenPick) ? whenPick : open ? 'now' : later[0]
+  const pays = ['upi-scan', 'upi-id', 'cash', ...(mode === 'pickup' ? ['card'] : [])]
+  const pay = pays.includes(payPick) ? payPick : 'cash'
 
   useEffect(() => {
-    first.current?.focus()
+    if (window.matchMedia('(hover: hover)').matches) first.current?.focus() // on phones this would pop the keyboard over the form
     const k = (e) => e.key === 'Escape' && onClose()
     window.addEventListener('keydown', k)
-    document.body.style.overflow = 'hidden'
-    return () => { window.removeEventListener('keydown', k); document.body.style.overflow = '' }
+    return () => window.removeEventListener('keydown', k)
   }, [onClose])
+
+  // after a failed try, bring the first problem into view
+  useEffect(() => { if (tries) form.current?.querySelector('.bad')?.scrollIntoView({ block: 'center', behavior: 'smooth' }) }, [tries])
 
   const err = {
     name: !f.name.trim() && 'Tell us who the order is for',
     phone: !/^[6-9]\d{9}$/.test(f.phone.replace(/\D/g, '').slice(-10)) && 'Enter a 10-digit mobile number',
     door: mode === 'deliver' && !f.door.trim() && 'Add a door number',
     street: mode === 'deliver' && !f.street.trim() && 'Add your street',
+    proof: isUpi(pay) && ((!proof && 'Add the payment screenshot to place this order')
+      || (proof.amount !== t.grand && `The total was ${inr(proof.amount)} when you added this and is now ${inr(t.grand)}. Settle the difference with the shop, then add the screenshot again.`)),
   }
   const ok = !Object.values(err).some(Boolean)
   const set = (k) => (e) => setF((s) => ({ ...s, [k]: e.target.value }))
 
   const place = (e) => {
     e.preventDefault()
-    setTried(true)
-    if (!ok) return
+    setTries((n) => n + 1)
+    if (!ok || !t.count) return
     try { localStorage.setItem('jhn.me', JSON.stringify({ name: f.name, phone: f.phone, door: f.door, street: f.street, landmark: f.landmark })) } catch { /* */ }
-    const id = 'JHN' + String(Math.floor(1000 + Math.random() * 9000))
-    addOrder({
-      id, createdAt: Date.now(), auto: true, stage: 0, mode, pay, when: when === 'now' ? 'now' : when,
-      area: a, customer: { ...f, phone: f.phone.replace(/\D/g, '').slice(-10) },
-      items: Object.entries(cart).map(([pid, q]) => { const p = BY_ID[pid]; return { id: pid, q, name: p.name, brand: p.brand, size: p.size, price: p.price, mrp: p.mrp, aisle: p.aisle } }),
-      totals: t, bag,
-    })
+    const order = {
+      id: newOrderId(), createdAt: Date.now(), mode, pay, when, area: a, bag, totals: t,
+      customer: { ...f, phone: f.phone.replace(/\D/g, '').slice(-10) },
+      items: linesOf(cart, BY_ID),
+    }
+    saveMyOrder(order, isUpi(pay) ? proof.url : null)
+    window.open(whatsappUrl(order), '_blank', 'noopener') // if the browser blocks this, the next page has the same button
+    setF((s) => ({ ...s, note: '' }))
+    setWhen('now')
+    window.location.replace(`#/order/${order.id}`)
     clear()
-    onClose()
-    window.location.hash = `/track/${id}`
   }
 
   const Field = ({ k, label, ...rest }) => (
@@ -74,7 +90,7 @@ export default function Checkout({ cart, mode, setMode, bag, area, setArea, onCl
   return (
     <motion.div className="modal-wrap" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={onClose}>
       <motion.form
-        className="modal" role="dialog" aria-modal="true" aria-labelledby="co-title" onSubmit={place} noValidate
+        className="modal" ref={form} role="dialog" aria-modal="true" aria-labelledby="co-title" onSubmit={place} noValidate
         initial={{ y: 24, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: 12, opacity: 0 }}
         transition={{ type: 'spring', stiffness: 420, damping: 34 }}
         onClick={(e) => e.stopPropagation()}
@@ -128,12 +144,13 @@ export default function Checkout({ cart, mode, setMode, bag, area, setArea, onCl
 
         <fieldset>
           <legend>When</legend>
+          {!open && <p className="muted">The shop is closed now, so pick a time below.</p>}
           <div className="pills">
-            <button type="button" className={when === 'now' ? 'on' : ''} onClick={() => setWhen('now')}>
-              {mode === 'pickup' ? 'Ready in ~10 min' : `Now · ~${a.eta} min`}
-            </button>
+            {open && <button type="button" aria-pressed={when === 'now'} className={when === 'now' ? 'on' : ''} onClick={() => setWhen('now')}>
+              {mode === 'pickup' ? 'As soon as it’s packed' : `Now · ~${a.eta} min`}
+            </button>}
             {later.map((s) => (
-              <button type="button" key={s} className={when === s ? 'on' : ''} onClick={() => setWhen(s)}>{s}</button>
+              <button type="button" key={s} aria-pressed={when === s} className={when === s ? 'on' : ''} onClick={() => setWhen(s)}>{s}</button>
             ))}
           </div>
         </fieldset>
@@ -141,10 +158,13 @@ export default function Checkout({ cart, mode, setMode, bag, area, setArea, onCl
         <fieldset>
           <legend>Pay</legend>
           <div className="pills">
-            {[['upi', mode === 'pickup' ? 'UPI at counter' : 'UPI on delivery'], ['cash', 'Cash'], ...(mode === 'pickup' ? [['card', 'Card at counter']] : [])].map(([v, l]) => (
-              <button type="button" key={v} className={pay === v ? 'on' : ''} onClick={() => setPay(v)}>{l}</button>
+            {pays.map((v) => (
+              <button type="button" key={v} aria-pressed={pay === v} className={pay === v ? 'on' : ''} onClick={() => setPay(v)}>{payLabel(v, mode)}</button>
             ))}
           </div>
+          {isUpi(pay)
+            ? <Pay pay={pay} amount={t.grand} proof={proof} setProof={setProof} error={tried ? err.proof : ''} />
+            : <p className="muted">{mode === 'pickup' ? 'Pay when you collect your bag.' : `Keep ${inr(t.grand)} ready for the delivery person.`} No screenshot needed.</p>}
         </fieldset>
 
         <label className="fld">
@@ -158,6 +178,7 @@ export default function Checkout({ cart, mode, setMode, bag, area, setArea, onCl
             <b>{inr(t.grand)}</b>
           </div>
           <button type="submit" className="cta">Place order</button>
+          <p className="foot-note">WhatsApp opens with your order written out. Press send there.</p>
         </div>
       </motion.form>
     </motion.div>

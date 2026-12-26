@@ -1,24 +1,32 @@
-import React, { useCallback, useEffect, useState } from 'react'
+import React, { Suspense, lazy, useCallback, useEffect, useRef, useState } from 'react'
 import { motion, AnimatePresence } from 'motion/react'
 import Shop from './Shop.jsx'
-import Track from './Track.jsx'
-import Counter from './Counter.jsx'
-import Admin from './Admin.jsx'
+import Order from './Order.jsx'
 import Art from './Art.jsx'
 import { loadCart, saveCart, useCatalog, CatalogContext } from './store.js'
+
+// staff screens load only when opened, so customers download less
+const Counter = lazy(() => import('./Counter.jsx'))
+const Admin = lazy(() => import('./Admin.jsx'))
+
+const pageOf = (route) => ['order', 'counter', 'admin'].find((p) => route.startsWith(`/${p}`)) || 'shop'
 
 function useHash() {
   const get = () => window.location.hash.replace(/^#/, '') || '/'
   const [h, setH] = useState(get)
+  const page = useRef(pageOf(h))
   useEffect(() => {
-    const on = () => { setH(get()); window.scrollTo(0, 0) }
+    const on = () => {
+      const next = get()
+      setH(next)
+      // the bill and checkout open over the shop, so keep the customer's place on the shelves
+      if (pageOf(next) !== page.current) { page.current = pageOf(next); window.scrollTo(0, 0) }
+    }
     window.addEventListener('hashchange', on)
     return () => window.removeEventListener('hashchange', on)
   }, [])
   return h
 }
-
-export const go = (path) => { window.location.hash = path }
 
 export default function App() {
   const route = useHash()
@@ -74,14 +82,15 @@ export default function App() {
   const clear = useCallback(() => setCart({}), [])
 
   let page
-  if (route.startsWith('/track/')) page = <Track id={route.split('/')[2]} />
-  else if (route === '/counter') page = <Counter />
-  else if (route === '/admin') page = <Admin />
-  else page = <Shop cart={cart} add={add} setQty={setQty} clear={clear} />
+  const kind = pageOf(route)
+  if (kind === 'order') page = <Order key={route} id={route.split('/')[2]} />
+  else if (kind === 'counter') page = <Counter code={route.startsWith('/counter/add/') ? route.slice(13) : ''} />
+  else if (kind === 'admin') page = <Admin />
+  else page = <Shop route={route} cart={cart} add={add} setQty={setQty} clear={clear} />
 
   return (
     <CatalogContext.Provider value={cat}>
-      {page}
+      <Suspense fallback={<p className="loading">Opening…</p>}>{page}</Suspense>
       <div className="flyers" aria-hidden="true">
         <AnimatePresence>
           {flyers.map((f) => (

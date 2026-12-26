@@ -1,11 +1,8 @@
 import React from 'react'
 import { motion, AnimatePresence } from 'motion/react'
-import { STORE, inr } from './data.js'
+import { STORE, RULES, inr } from './data.js'
 import { CountUp } from './bits.jsx'
-import { loadOrders, useCat } from './store.js'
-
-export const FREE_OVER = 299
-export const BAG_FEE = 10
+import { useCat } from './store.js'
 
 export function totals(cart, mode = 'deliver', bag = false, BY_ID = {}) {
   let items = 0, mrp = 0, count = 0
@@ -13,9 +10,9 @@ export function totals(cart, mode = 'deliver', bag = false, BY_ID = {}) {
     const p = BY_ID[id]; if (!p) continue
     items += p.price * q; mrp += p.mrp * q; count += q
   }
-  const bigBill = items >= 1500 ? 50 : 0
-  const delivery = mode === 'pickup' || items === 0 || items >= FREE_OVER ? 0 : 25
-  const bagFee = bag && count ? BAG_FEE : 0
+  const bigBill = items >= RULES.bigBillOver ? RULES.bigBillOff : 0
+  const delivery = mode === 'pickup' || items === 0 || items >= RULES.freeOver ? 0 : RULES.delivery
+  const bagFee = bag && count ? RULES.bag : 0
   return { items, mrp, count, saved: mrp - items + bigBill, bigBill, delivery, bagFee, grand: items - bigBill + delivery + bagFee }
 }
 
@@ -27,9 +24,8 @@ export default function Bill({ cart, setQty, mode, setMode, bag, setBag, area, o
   const { byId: BY_ID } = useCat()
   const t = totals(cart, mode, bag, BY_ID)
   const lines = Object.entries(cart).filter(([id]) => BY_ID[id])
-  const billNo = String(loadOrders().length + 42).padStart(4, '0')
   const now = new Date()
-  const toFree = FREE_OVER - t.items
+  const toFree = RULES.freeOver - t.items
 
   return (
     <section className={`receipt ${inSheet ? 'in-sheet' : ''}`} aria-label="Your bill">
@@ -38,7 +34,7 @@ export default function Bill({ cart, setQty, mode, setMode, bag, setBag, area, o
         <p>{STORE.address}</p>
         <p>Ph {STORE.phone}</p>
         <div className="rc-meta tnum">
-          <span>BILL #{billNo}</span>
+          <span>YOUR BILL</span>
           <span>{now.toLocaleDateString('en-IN', { day: '2-digit', month: 'short' })} · {now.toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' })}</span>
         </div>
       </div>
@@ -94,7 +90,7 @@ export default function Bill({ cart, setQty, mode, setMode, bag, setBag, area, o
 
           <label className="rc-bag">
             <input type="checkbox" checked={bag} onChange={(e) => setBag(e.target.checked)} />
-            <span>Pack it in a yellow manjapai cloth bag (+₹{BAG_FEE}). No plastic covers.</span>
+            <span>Pack it in a yellow manjapai cloth bag (+₹{RULES.bag}). No plastic covers.</span>
           </label>
 
           <div className="rc-total">

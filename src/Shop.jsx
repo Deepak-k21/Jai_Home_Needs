@@ -1,20 +1,15 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react'
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { motion, AnimatePresence } from 'motion/react'
-import { AISLES, STORE, AREAS, DEALS, inr } from './data.js'
-import { useCat, LOW_STOCK } from './store.js'
+import { AISLES, STORE, RULES, AREAS, DEALS, inr, openNow, hour12 } from './data.js'
+import { useCat, useKept, useNow, myOrders, LOW_STOCK } from './store.js'
 import { mix } from './Pack.jsx'
 import Art, { photoKind } from './Art.jsx'
 import Bill, { totals } from './Bill.jsx'
 import Checkout from './Checkout.jsx'
 import { RotatingText, ClickSpark, ScrollVelocity, Stack, CountUp } from './bits.jsx'
 
-function useOpen() {
-  const h = new Date().getHours() + new Date().getMinutes() / 60
-  return h >= STORE.opens && h < STORE.closes
-}
-
 function Signboard({ area, setArea }) {
-  const open = useOpen()
+  const open = openNow(new Date(useNow(30000)))
   return (
     <header className="board">
       <div className="board-inner">
@@ -27,7 +22,7 @@ function Signboard({ area, setArea }) {
         <div className="board-side">
           <div className={`hours ${open ? 'is-open' : ''}`}>
             <span className="dot" aria-hidden="true" />
-            {open ? 'Open now · closes 9 PM' : 'Closed · orders go out at 8 AM'}
+            {open ? `Open now · closes ${hour12(STORE.closes)}` : `Closed now · opens ${hour12(STORE.opens)}`}
           </div>
           <label className="area">
             <span>Delivering to</span>
@@ -45,7 +40,7 @@ function Signboard({ area, setArea }) {
 }
 
 function Ticker() {
-  const bits = ['Free delivery on bills over ₹299', 'Cookware up to 30% off this week', 'Aavin milk in by 6 AM', 'Kai murukku made at our own kitchen', 'Pay by UPI or cash at your door', 'Pick up at the counter, skip the queue']
+  const bits = [`Free delivery on bills of ₹${RULES.freeOver} or more`, `₹${RULES.bigBillOff} off bills of ₹${RULES.bigBillOver.toLocaleString('en-IN')} or more`, 'Pay by UPI or cash on delivery', 'Order on WhatsApp in one tap', 'Or pick it up at the counter']
   return (
     <ScrollVelocity baseVelocity={-36} className="ticker">
       {bits.map((b) => <span key={b} className="tick">{b}<i aria-hidden="true">✱</i></span>)}
@@ -126,16 +121,18 @@ function Deals({ jump }) {
   )
 }
 
-export default function Shop({ cart, add, setQty, clear }) {
+const openOver = (path) => { window.location.hash = path }
+const swapTo = (path) => window.location.replace(`#${path}`)
+
+export default function Shop({ route, cart, add, setQty, clear }) {
   const { list, byId } = useCat()
   const PRODUCTS = useMemo(() => list.filter((p) => p.active), [list])
   const [q, setQ] = useState('')
   const [active, setActive] = useState(AISLES[0].id)
-  const [sheet, setSheet] = useState(false)
-  const [checkout, setCheckout] = useState(false)
   const [area, setArea] = useState(() => { try { return localStorage.getItem('jhn.area') || 'kurumbapalayam' } catch { return 'kurumbapalayam' } })
-  const [mode, setMode] = useState('deliver')
-  const [bag, setBag] = useState(false)
+  const [mode, setMode] = useKept('jhn.mode', 'deliver')
+  const [bag, setBag] = useKept('jhn.bag', false)
+  const [last] = useState(() => myOrders()[0])
   const chips = useRef(null)
 
   useEffect(() => { try { localStorage.setItem('jhn.area', area) } catch { /* */ } }, [area])
@@ -167,13 +164,23 @@ export default function Shop({ cart, add, setQty, clear }) {
   }
 
   const t = totals(cart, mode, bag, byId)
-  const areaObj = AREAS.find((a) => a.id === area)
-  const billProps = { cart, setQty, mode, setMode, bag, setBag, area: areaObj, onCheckout: () => { setSheet(false); setCheckout(true) }, clear }
+  const areaObj = AREAS.find((a) => a.id === area) || AREAS[0]
+  // the bill and checkout are addresses, so the phone's back button closes them instead of leaving the shop
+  const sheet = route === '/bill'
+  const checkout = route === '/checkout' && t.count > 0
+  const close = useCallback(() => swapTo('/'), [])
+  const billProps = { cart, setQty, mode, setMode, bag, setBag, area: areaObj, onCheckout: () => (sheet ? swapTo('/checkout') : openOver('/checkout')), clear }
+
+  useEffect(() => {
+    document.body.style.overflow = sheet || checkout ? 'hidden' : ''
+    return () => { document.body.style.overflow = '' }
+  }, [sheet, checkout])
 
   return (
     <div className="shop">
       <Signboard area={area} setArea={setArea} />
       <Ticker />
+      {last && <p className="last-order"><a href={`#/order/${last.id}`}>Your last order: {last.id}, {inr(last.totals.grand)} →</a></p>}
 
       <div className="toolbar">
         <div className="search">
@@ -226,7 +233,7 @@ export default function Shop({ cart, add, setQty, clear }) {
               </div>
               <div className="intro-deals">
                 <Deals jump={jump} />
-                <p className="hint">Drag or flick the card to see the next offer</p>
+                <p className="hint">Swipe the card to see the next offer</p>
               </div>
             </section>
           )}
@@ -259,11 +266,11 @@ export default function Shop({ cart, add, setQty, clear }) {
             <div>
               <p className="foot-name">Jai Home Needs</p>
               <p>{STORE.address}, {STORE.city}</p>
-              <p>Prices shown are for this demo. Final bill is printed at the counter.</p>
+              <p>Open {hour12(STORE.opens)} to {hour12(STORE.closes)}. The shop confirms stock and price before packing.</p>
             </div>
             <div className="staff-links">
-              <a className="counter-link" href="#/counter">Counter screen →</a>
-              <a className="counter-link" href="#/admin">Shop admin →</a>
+              <a className="counter-link" href={`https://wa.me/${STORE.whatsapp}`} target="_blank" rel="noreferrer">Message us on WhatsApp</a>
+              <a className="counter-link" href={`tel:${STORE.tel}`}>Call {STORE.phone}</a>
             </div>
           </footer>
         </main>
@@ -280,7 +287,7 @@ export default function Shop({ cart, add, setQty, clear }) {
             type="button"
             className="strip"
             data-bill-target
-            onClick={() => setSheet(true)}
+            onClick={() => openOver('/bill')}
             initial={{ y: 90 }} animate={{ y: 0 }} exit={{ y: 90 }}
             transition={{ type: 'spring', stiffness: 380, damping: 32 }}
           >
@@ -293,14 +300,14 @@ export default function Shop({ cart, add, setQty, clear }) {
 
       <AnimatePresence>
         {sheet && (
-          <motion.div className="sheet-wrap" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={() => setSheet(false)}>
+          <motion.div className="sheet-wrap" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={close}>
             <motion.div
               className="sheet" role="dialog" aria-modal="true" aria-label="Your bill"
               initial={{ y: '100%' }} animate={{ y: 0 }} exit={{ y: '100%' }}
               transition={{ type: 'spring', stiffness: 360, damping: 36 }}
               onClick={(e) => e.stopPropagation()}
             >
-              <button type="button" className="sheet-close" onClick={() => setSheet(false)}>Back to shelves</button>
+              <button type="button" className="sheet-close" onClick={close}>Back to shelves</button>
               <Bill {...billProps} inSheet />
             </motion.div>
           </motion.div>
@@ -311,7 +318,7 @@ export default function Shop({ cart, add, setQty, clear }) {
         {checkout && (
           <Checkout
             cart={cart} mode={mode} setMode={setMode} bag={bag} area={area} setArea={setArea}
-            onClose={() => setCheckout(false)} clear={clear}
+            onClose={close} clear={clear}
           />
         )}
       </AnimatePresence>

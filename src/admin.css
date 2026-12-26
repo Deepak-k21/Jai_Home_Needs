@@ -187,3 +187,34 @@ img.thumb { mix-blend-mode: multiply; }
   .photo-row { flex-direction: column; }
   .adm-row { flex-wrap: wrap; }
 }
+
+/* phones: each product is a card with every control in reach, instead of a sideways-scrolling table */
+@media (max-width: 720px) {
+  .adm-tabs { gap: 0; }
+  .adm-tabs button { flex: 1; padding-left: 4px; padding-right: 4px; font-size: 14px; white-space: nowrap; }
+  .adm-search, .adm-select { width: 100%; max-width: none; flex: 1 1 100%; }
+  .stock-tbl, .stock-tbl tbody { display: block; width: 100%; min-width: 0; }
+  .stock-tbl thead { display: none; }
+  .stock-tbl tr { display: grid; grid-template-columns: 1fr 1fr auto; gap: 10px 12px; padding: 14px; border-bottom: 1px solid var(--hair-2); align-items: end; }
+  .panel .stock-tbl td, .panel .stock-tbl td:first-child { display: block; padding: 0; border: 0; }
+  .stock-tbl td.rt:not(:last-child) { text-align: left; }
+  .stock-tbl td:nth-child(1) { grid-column: 1 / 3; align-self: center; }
+  .panel .stock-tbl td:nth-child(2) { display: none; }
+  .stock-tbl td:nth-child(3), .stock-tbl td:nth-child(4), .stock-tbl td:nth-child(6) { order: 2; }
+  .stock-tbl td:nth-child(5) { order: 3; grid-column: 1 / -1; }
+  .stock-tbl td:nth-child(7) { order: 1; align-self: center; text-align: right; }
+  .stock-tbl td:nth-child(1) { order: 0; }
+  .stock-tbl td:nth-child(3)::before { content: 'MRP ₹'; }
+  .stock-tbl td:nth-child(4)::before { content: 'Price ₹'; }
+  .stock-tbl td:nth-child(5)::before { content: 'Stock'; }
+  .stock-tbl td:nth-child(6)::before { content: 'On shop'; }
+  .stock-tbl td:nth-child(n+3):nth-child(-n+6)::before { display: block; font-size: 12px; color: var(--ink-3); margin-bottom: 4px; }
+  .stock-tbl td[colspan] { grid-column: 1 / -1; }
+  .stock-tbl td:not(:nth-child(5)) .num { width: 100%; text-align: left; }
+  .stock-tbl .num { height: 44px; font-size: 16px; }
+  .stock-tbl .qty-ctl { display: flex; align-items: center; gap: 8px; }
+  .stock-tbl .qty-ctl button { min-width: 44px; height: 44px; }
+  .stock-tbl .qty-ctl .chip { margin-left: auto; }
+  .panel .stock-tbl td:nth-child(6) { padding-bottom: 8px; }
+  .stock-tbl .link { min-height: 44px; min-width: 44px; }
+}

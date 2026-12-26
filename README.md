@@ -1,39 +1,41 @@
-# Jai Home Needs — order from the shop
+# Jai Home Needs: order from the shop
 
-A single-store quick-commerce storefront for **Jai Home Needs** (ஜெய் ஹோம் நீட்ஸ்),
-151 Sathy Road, Valliampalayam Pirivu, Coimbatore 641035.
+Online ordering for **Jai Home Needs** (ஜெய் ஹோம் நீட்ஸ்), 151 Sathy Road, Valliampalayam Pirivu, Coimbatore 641035.
+There is no server. Orders reach the shop as WhatsApp messages.
 
-Customers browse the shop's aisles, build a bill, and order for delivery or counter pickup.
-The shop sees incoming orders on a counter screen.
-
-## Pages
-
-| Route | What it is |
+| Address | Who it is for |
 | --- | --- |
-| `/` | Storefront: aisles, search (English and Tamil), the bill |
-| `/#/track/<orderId>` | Live order tracking with the route map |
-| `/#/counter` | Counter screen for shop staff to move orders along |
-| `/#/admin` | Shop admin: sales overview, stock & prices, add or edit products |
+| `/` | Customers: shop, bill, checkout |
+| `/counter` | Staff: orders to pack and send |
+| `/admin` | Owner: sales, stock and prices, add or edit products |
 
-## Admin
+## How an order works
 
-- **Sales overview:** sales, items sold, average bill, a 7-day sales chart, best sellers, items to restock and recent orders.
-  Use "Load 7 days of sample sales" to fill it for a demo.
-- **Stock & prices:** change stock, MRP and price inline, filter by low, out or hidden stock, and hide products from the shop.
-  Stock goes down on its own when a customer orders. Customers see "Only 3 left" or "Sold out".
-- **Add product:** name, brand, aisle, size, MRP, price, stock, Tamil name, badge, a photo, and a drawn pack with its colour, with a live preview.
+1. The customer picks UPI scan, UPI ID, or cash. Both UPI options need a payment screenshot.
+2. WhatsApp opens with the order written out. The customer presses send, then sends the screenshot in the same chat.
+3. Staff check that the money arrived in the bank or UPI app. A screenshot alone can be faked.
+4. Staff open the link at the end of the message. The order appears on the counter screen, and stock goes down.
 
-## Product photos
+Orders and sales are kept in one browser, so always use the same phone or computer at the shop.
 
-71 of the 72 products ship with real photos: brand packshots from Open Food Facts and its sister sites, and open-licence photos from Wikimedia Commons. Sources and licences are listed in [PHOTO_CREDITS.md](PHOTO_CREDITS.md).
-To replace any of them with the shop's own photos, overwrite the file with the same name.
+## Set up before launch
 
+- **UPI QR:** save the picture as `src/assets/payment/upi-qr.png` (or `.jpg`).
+- **UPI ID:** `PAYMENT.upiId` in `src/data.js`.
+- **WhatsApp number, hours, delivery areas and charges:** `src/data.js`.
+- **Prices and stock:** in `/admin`, then publish as below. The starting numbers are placeholders.
 
-Put a photo in `src/assets/products/` named after the product's brand and name, for example `aavin-toned-milk.jpg`
-(`.jpg`, `.png` and `.webp` all work). It replaces the drawn pack for every visitor on the deployed site.
-The admin's Add/Edit form shows the exact file name for each product. Photos uploaded in the admin are saved in that browser only.
+## Publishing price, stock and product changes
 
-## Run locally
+Changes in `/admin` are a draft on that device. Press **Download catalog file**, then upload it to `src/` on GitHub in place of `catalog.json`. Vercel rebuilds the site by itself.
+
+The admin page has no login. A visitor who opens it can only change their own copy, never the live shop, and cannot see the shop's orders.
+
+## Photos
+
+Files in `src/assets/products/` are named after brand and product, e.g. `aavin-toned-milk.jpg`. Sources and licences are in [PHOTO_CREDITS.md](PHOTO_CREDITS.md).
+
+## Run and deploy
 
 ```bash
 npm install
@@ -41,13 +43,4 @@ npm run dev      # http://localhost:5180
 npm run build    # production build in dist/
 ```
 
-## Deploy on Vercel
-
-Import this repo in Vercel. `vercel.json` sets the Vite build (`npm run build` → `dist`), so no settings need changing.
-
-## Notes
-
-- Built with React 18, Vite and Motion. Plain CSS, no UI kit.
-- Products without a photo fall back to a hand-drawn SVG pack (`src/Pack.jsx`).
-- The catalog and prices in `src/data.js` are sample data.
-- Orders, stock and admin edits are stored in the browser (localStorage), so the counter and admin screens see data from the same browser only.
+Import the repo in Vercel; `vercel.json` has the settings.
