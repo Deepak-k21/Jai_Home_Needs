@@ -1,5 +1,5 @@
 // Jai Home Needs: shop settings. Everything the owner may want to change is here.
-// Products, prices and stock live in catalog.json (the admin page writes that file).
+// Products, prices and stock are changed on the /admin page, not here.
 
 export const STORE = {
   name: 'Jai Home Needs',
@@ -8,7 +8,6 @@ export const STORE = {
   city: 'Kurumbapalayam, Coimbatore 641035',
   phone: '099433 04929',
   tel: '+919943304929',
-  whatsapp: '919943304929', // orders are sent here: country code + number, digits only
   rating: 4.2,
   reviews: 295,
   opens: 8, // 24-hour clock
@@ -60,3 +59,8 @@ export const inr = (n) => '₹' + Math.round(n).toLocaleString('en-IN')
 
 export const openNow = (d = new Date()) => d.getHours() >= STORE.opens && d.getHours() < STORE.closes
 export const hour12 = (h) => `${h % 12 || 12} ${h < 12 ? 'AM' : 'PM'}`
+
+export const isUpi = (pay) => pay === 'upi-scan' || pay === 'upi-id'
+export const payLabel = (pay, mode) => ({
+  'upi-scan': 'UPI scan', 'upi-id': 'UPI ID', card: 'Card at counter',
+}[pay] || (mode === 'pickup' ? 'Cash at counter' : 'Cash on delivery'))

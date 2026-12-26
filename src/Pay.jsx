@@ -24,7 +24,7 @@ export default function Pay({ pay, amount, proof, setProof, error }) {
     e.target.value = ''
     if (!file) return
     setProblem(''); setBusy(true)
-    try { setProof({ url: await fileToSmallDataUrl(file, 1400), amount }) } catch { setProblem('We couldn’t open that picture. Choose a screenshot from your gallery.') }
+    try { setProof({ url: await fileToSmallDataUrl(file, 1300, 0.7), amount }) } catch { setProblem('We couldn’t open that picture. Choose a screenshot from your gallery.') }
     setBusy(false)
   }
 

@@ -1,10 +1,11 @@
 import React, { useEffect, useRef, useState } from 'react'
+import { flushSync } from 'react-dom'
 import { motion } from 'motion/react'
-import { AREAS, STORE, inr, openNow } from './data.js'
-import { totals } from './Bill.jsx'
+import { AREAS, STORE, inr, isUpi, openNow, payLabel } from './data.js'
+import { totals } from './totals.js'
+import { go } from './nav.js'
 import Pay from './Pay.jsx'
-import { saveMyOrder, useCat, useKept } from './store.js'
-import { isUpi, linesOf, newOrderId, payLabel, whatsappUrl } from './order.js'
+import { call, keepMyOrder, keyForNextOrder, refreshCatalog, useCat, useKept } from './store.js'
 
 const HALF = 30 * 60000
 /** half-hour slots inside opening hours: the rest of today, or tomorrow once today is over */
@@ -29,6 +30,8 @@ export default function Checkout({ cart, mode, setMode, bag, area, setArea, onCl
   const [proof, setProof] = useState(null) // { url, amount } of the payment screenshot
   const [tries, setTries] = useState(0)
   const tried = tries > 0
+  const [busy, setBusy] = useState(false)
+  const [failed, setFailed] = useState('')
   const form = useRef(null)
   const first = useRef(null)
   const a = AREAS.find((x) => x.id === area) || AREAS[0]
@@ -61,22 +64,24 @@ export default function Checkout({ cart, mode, setMode, bag, area, setArea, onCl
   const ok = !Object.values(err).some(Boolean)
   const set = (k) => (e) => setF((s) => ({ ...s, [k]: e.target.value }))
 
-  const place = (e) => {
+  const place = async (e) => {
     e.preventDefault()
     setTries((n) => n + 1)
-    if (!ok || !t.count) return
+    if (!ok || !t.count || busy) return
     try { localStorage.setItem('jhn.me', JSON.stringify({ name: f.name, phone: f.phone, door: f.door, street: f.street, landmark: f.landmark })) } catch { /* */ }
-    const order = {
-      id: newOrderId(), createdAt: Date.now(), mode, pay, when, area: a, bag, totals: t,
-      customer: { ...f, phone: f.phone.replace(/\D/g, '').slice(-10) },
-      items: linesOf(cart, BY_ID),
+    setBusy(true); setFailed('')
+    try {
+      const { order } = await call('order', { body: { key: keyForNextOrder(), mode, pay, when, area, bag, customer: f, cart, expected: t.grand, proof: isUpi(pay) ? proof.url : null } })
+      keepMyOrder(order)
+      flushSync(() => { setF((s) => ({ ...s, note: '' })); setWhen('now') }) // saved before this screen closes
+      go(`/order/${order.id}`, { replace: true })
+      clear()
+      refreshCatalog()
+    } catch (x) {
+      setFailed(x.message)
+      if (x.code === 'changed') refreshCatalog()
     }
-    saveMyOrder(order, isUpi(pay) ? proof.url : null)
-    window.open(whatsappUrl(order), '_blank', 'noopener') // if the browser blocks this, the next page has the same button
-    setF((s) => ({ ...s, note: '' }))
-    setWhen('now')
-    window.location.replace(`#/order/${order.id}`)
-    clear()
+    setBusy(false)
   }
 
   const Field = ({ k, label, ...rest }) => (
@@ -177,8 +182,8 @@ export default function Checkout({ cart, mode, setMode, bag, area, setArea, onCl
             <span className="muted">{t.count} items · {mode === 'pickup' ? 'pickup' : t.delivery ? `delivery ${inr(t.delivery)}` : 'free delivery'}</span>
             <b>{inr(t.grand)}</b>
           </div>
-          <button type="submit" className="cta">Place order</button>
-          <p className="foot-note">WhatsApp opens with your order written out. Press send there.</p>
+          <button type="submit" className="cta" disabled={busy}>{busy ? 'Placing order…' : 'Place order'}</button>
+          {failed && <p className="foot-note bad-note" role="alert">{failed}</p>}
         </div>
       </motion.form>
     </motion.div>

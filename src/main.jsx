@@ -20,8 +20,17 @@ class Guard extends React.Component {
   }
 }
 
-// let staff type yoursite/admin or yoursite/counter without the #
-const staff = window.location.pathname.match(/^\/(admin|counter)\/?$/i)
-if (staff) window.history.replaceState(null, '', `/#/${staff[1].toLowerCase()}`)
+// links from the earlier version looked like /#/admin
+if (window.location.hash.startsWith('#/')) window.history.replaceState(null, '', window.location.hash.slice(1))
+
+// A page left open during an update asks for files that are gone. Load the new version, once a minute at most.
+window.addEventListener('vite:preloadError', (e) => {
+  try {
+    if (Date.now() - Number(sessionStorage.getItem('jhn.reloaded') || 0) < 60000) return
+    sessionStorage.setItem('jhn.reloaded', String(Date.now()))
+  } catch { return }
+  e.preventDefault()
+  window.location.reload()
+})
 
 createRoot(document.getElementById('root')).render(<Guard><App /></Guard>)

@@ -1,11 +1,13 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { motion, AnimatePresence } from 'motion/react'
 import { AISLES, STORE, RULES, AREAS, DEALS, inr, openNow, hour12 } from './data.js'
-import { useCat, useKept, useNow, myOrders, LOW_STOCK } from './store.js'
+import { useCat, refreshCatalog, useKept, useNow, myOrders, LOW_STOCK } from './store.js'
 import { mix } from './Pack.jsx'
 import Art, { photoKind } from './Art.jsx'
-import Bill, { totals } from './Bill.jsx'
+import Bill from './Bill.jsx'
+import { totals } from './totals.js'
 import Checkout from './Checkout.jsx'
+import { go } from './nav.js'
 import { RotatingText, ClickSpark, ScrollVelocity, Stack, CountUp } from './bits.jsx'
 
 function Signboard({ area, setArea }) {
@@ -40,7 +42,7 @@ function Signboard({ area, setArea }) {
 }
 
 function Ticker() {
-  const bits = [`Free delivery on bills of ₹${RULES.freeOver} or more`, `₹${RULES.bigBillOff} off bills of ₹${RULES.bigBillOver.toLocaleString('en-IN')} or more`, 'Pay by UPI or cash on delivery', 'Order on WhatsApp in one tap', 'Or pick it up at the counter']
+  const bits = [`Free delivery on bills of ₹${RULES.freeOver} or more`, `₹${RULES.bigBillOff} off bills of ₹${RULES.bigBillOver.toLocaleString('en-IN')} or more`, 'Pay by UPI or cash on delivery', 'Follow your order live', 'Or pick it up at the counter']
   return (
     <ScrollVelocity baseVelocity={-36} className="ticker">
       {bits.map((b) => <span key={b} className="tick">{b}<i aria-hidden="true">✱</i></span>)}
@@ -121,11 +123,8 @@ function Deals({ jump }) {
   )
 }
 
-const openOver = (path) => { window.location.hash = path }
-const swapTo = (path) => window.location.replace(`#${path}`)
-
 export default function Shop({ route, cart, add, setQty, clear }) {
-  const { list, byId } = useCat()
+  const { list, byId, ready, open: taking, error } = useCat()
   const PRODUCTS = useMemo(() => list.filter((p) => p.active), [list])
   const [q, setQ] = useState('')
   const [active, setActive] = useState(AISLES[0].id)
@@ -168,8 +167,8 @@ export default function Shop({ route, cart, add, setQty, clear }) {
   // the bill and checkout are addresses, so the phone's back button closes them instead of leaving the shop
   const sheet = route === '/bill'
   const checkout = route === '/checkout' && t.count > 0
-  const close = useCallback(() => swapTo('/'), [])
-  const billProps = { cart, setQty, mode, setMode, bag, setBag, area: areaObj, onCheckout: () => (sheet ? swapTo('/checkout') : openOver('/checkout')), clear }
+  const close = useCallback(() => go('/', { replace: true }), [])
+  const billProps = { cart, setQty, mode, setMode, bag, setBag, area: areaObj, onCheckout: () => go('/checkout', { replace: sheet }), clear }
 
   useEffect(() => {
     document.body.style.overflow = sheet || checkout ? 'hidden' : ''
@@ -180,7 +179,7 @@ export default function Shop({ route, cart, add, setQty, clear }) {
     <div className="shop">
       <Signboard area={area} setArea={setArea} />
       <Ticker />
-      {last && <p className="last-order"><a href={`#/order/${last.id}`}>Your last order: {last.id}, {inr(last.totals.grand)} →</a></p>}
+      {last && <p className="last-order"><a href={`/order/${last.id}`}>Your last order: {last.id}, {inr(last.totals.grand)} →</a></p>}
 
       <div className="toolbar">
         <div className="search">
@@ -238,7 +237,9 @@ export default function Shop({ route, cart, add, setQty, clear }) {
             </section>
           )}
 
-          {groups.length === 0 && (
+          {!ready && <p className="loading">{error || 'Opening the shop…'}{error && <> <button type="button" className="link" onClick={() => refreshCatalog()}>Try again</button></>}</p>}
+          {ready && !taking && <p className="counter-msg">Online ordering opens soon. To order today, call <a href={`tel:${STORE.tel}`}>{STORE.phone}</a>.</p>}
+          {ready && groups.length === 0 && (
             <div className="empty">
               <p>Nothing on the shelves matches “{q}”.</p>
               <p>Call the counter on <a href={`tel:${STORE.tel}`}>{STORE.phone}</a>. If it’s in the store room, they’ll add it to your bill.</p>
@@ -266,10 +267,9 @@ export default function Shop({ route, cart, add, setQty, clear }) {
             <div>
               <p className="foot-name">Jai Home Needs</p>
               <p>{STORE.address}, {STORE.city}</p>
-              <p>Open {hour12(STORE.opens)} to {hour12(STORE.closes)}. The shop confirms stock and price before packing.</p>
+              <p>Open {hour12(STORE.opens)} to {hour12(STORE.closes)}. Questions? Call the counter.</p>
             </div>
             <div className="staff-links">
-              <a className="counter-link" href={`https://wa.me/${STORE.whatsapp}`} target="_blank" rel="noreferrer">Message us on WhatsApp</a>
               <a className="counter-link" href={`tel:${STORE.tel}`}>Call {STORE.phone}</a>
             </div>
           </footer>
@@ -287,7 +287,7 @@ export default function Shop({ route, cart, add, setQty, clear }) {
             type="button"
             className="strip"
             data-bill-target
-            onClick={() => openOver('/bill')}
+            onClick={() => go('/bill')}
             initial={{ y: 90 }} animate={{ y: 0 }} exit={{ y: 90 }}
             transition={{ type: 'spring', stiffness: 380, damping: 32 }}
           >

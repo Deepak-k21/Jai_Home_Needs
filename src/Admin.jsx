@@ -1,11 +1,11 @@
 import React, { useMemo, useState } from 'react'
-import { AISLES, STORE, inr } from './data.js'
-import { payLabel, isUpi } from './order.js'
+import { AISLES, STORE, inr, payLabel, isUpi } from './data.js'
+import { Proof } from './Counter.jsx'
 import Pack, { mix } from './Pack.jsx'
-import Art, { slugOf, fileToSmallDataUrl, photoKind } from './Art.jsx'
+import Art, { fileToSmallDataUrl, photoKind } from './Art.jsx'
 import {
   useCat, useOrders, useNow, STAGES, LOW_STOCK, dayTime,
-  adjustStock, updateProduct, addProduct, deleteProduct, discardDraft, hasUnpublished, catalogFile, clearShopOrders,
+  adjustStock, updateProduct, addProduct, deleteProduct, signOut,
 } from './store.js'
 
 const AISLE = Object.fromEntries(AISLES.map((a) => [a.id, a]))
@@ -112,7 +112,8 @@ function TopSellers({ orders, byId }) {
   )
 }
 
-function Overview({ orders, list, byId, go }) {
+function Overview({ orders: all, list, byId, go }) {
+  const orders = useMemo(() => all.filter((o) => !o.cancelled), [all])
   const now = useNow(5000)
   const [range, setRange] = useState('today')
   const from = range === 'today' ? startOfDay(now) : startOfDay(now) - 6 * 864e5
@@ -138,64 +139,62 @@ function Overview({ orders, list, byId, go }) {
         <Kpi label="Sales" value={inr(rev)} sub={`${inRange.length} ${inRange.length === 1 ? 'bill' : 'bills'}`} />
         <Kpi label="Items sold" value={units.toLocaleString('en-IN')} sub={inRange.length ? `${(units / inRange.length).toFixed(1)} per bill` : '—'} />
         <Kpi label="Average bill" value={inRange.length ? inr(rev / inRange.length) : '—'} sub={live ? `${live} order${live > 1 ? 's' : ''} being packed now` : 'No live orders'} />
-        <Kpi label="Shelf value" value={inr(shelf)} sub={`${list.filter((p) => p.active).length} products on sale`} />
+        <Kpi label="Stock value" value={inr(shelf)} sub={`${list.filter((p) => p.active).length} products on sale`} />
       </div>
+
+      <section className="panel orders-panel">
+        <header className="panel-h">
+          <h3>Orders</h3>
+          <a className="link" href="/counter">Open counter screen →</a>
+        </header>
+        {all.length === 0 ? <p className="muted pad">No orders in the last 8 days. New ones show up here by themselves.</p> : (
+          <div className="tbl-wrap">
+            <table className="tbl">
+              <thead><tr><th>Order</th><th>Time</th><th>Customer</th><th className="rt">Items</th><th className="rt">Total</th><th>Payment</th><th>Status</th></tr></thead>
+              <tbody>
+                {all.slice(0, 20).map((o) => {
+                  const s = o.stage
+                  return (
+                    <tr key={o.id}>
+                      <td className="mono">{o.id}</td>
+                      <td className="tnum">{dayTime(o.createdAt)}</td>
+                      <td>{o.customer.name}</td>
+                      <td className="rt tnum">{o.items.reduce((a, it) => a + it.q, 0)}</td>
+                      <td className="rt tnum">{inr(o.totals.grand)}</td>
+                      <td>{payLabel(o.pay, o.mode)}{isUpi(o.pay) && !o.cancelled && !o.paid && <> <span className="chip low">Check</span></>}{isUpi(o.pay) && <><br /><Proof id={o.id} /></>}</td>
+                      <td><span className={`chip ${o.cancelled ? 'out' : s >= 3 ? 'ok' : 'live'}`}>{o.cancelled ? 'Cancelled' : STAGES[o.mode][s]}</span></td>
+                    </tr>
+                  )
+                })}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </section>
 
       <div className="adm-grid">
         <RevenueChart orders={orders} now={now} />
         <TopSellers orders={inRange} byId={byId} />
       </div>
 
-      <div className="adm-grid">
-        <section className="panel">
-          <header className="panel-h">
-            <h3>Restock soon</h3>
-            <button type="button" className="link" onClick={() => go('stock', 'low')}>See all stock →</button>
-          </header>
-          {low.length + out.length === 0 ? <p className="muted pad">Every shelf is well stocked.</p> : (
-            <ul className="restock">
-              {[...out, ...low].slice(0, 8).map((p) => (
-                <li key={p.id}>
-                  <Art p={p} className="thumb" />
-                  <div><b>{p.name}</b><small>{p.brand} · {p.size}</small></div>
-                  <span className={`chip ${p.stock <= 0 ? 'out' : 'low'}`}>{p.stock <= 0 ? 'Out' : `${p.stock} left`}</span>
-                  <button type="button" className="btn-line sm" onClick={() => adjustStock(p.id, 12)}>+12</button>
-                </li>
-              ))}
-            </ul>
-          )}
-        </section>
-
-        <section className="panel">
-          <header className="panel-h">
-            <h3>Recent orders</h3>
-            <a className="link" href="#/counter">Open counter screen →</a>
-          </header>
-          {orders.length === 0 ? <p className="muted pad">No orders yet. Open the link at the end of a WhatsApp order on this device to add it.</p> : (
-            <div className="tbl-wrap">
-              <table className="tbl">
-                <thead><tr><th>Order</th><th>Time</th><th>Customer</th><th className="rt">Items</th><th className="rt">Total</th><th>Payment</th><th>Status</th></tr></thead>
-                <tbody>
-                  {orders.slice(0, 8).map((o) => {
-                    const s = o.stage
-                    return (
-                      <tr key={o.id}>
-                        <td className="mono">{o.id}</td>
-                        <td className="tnum">{dayTime(o.createdAt)}</td>
-                        <td>{o.customer.name}</td>
-                        <td className="rt tnum">{o.items.reduce((a, it) => a + it.q, 0)}</td>
-                        <td className="rt tnum">{inr(o.totals.grand)}</td>
-                        <td>{payLabel(o.pay, o.mode)}{isUpi(o.pay) && !o.paid && <> <span className="chip low">Check</span></>}</td>
-                        <td><span className={`chip ${s >= 3 ? 'ok' : 'live'}`}>{STAGES[o.mode][s]}</span></td>
-                      </tr>
-                    )
-                  })}
-                </tbody>
-              </table>
-            </div>
-          )}
-        </section>
-      </div>
+      <section className="panel">
+        <header className="panel-h">
+          <h3>Restock soon</h3>
+          <button type="button" className="link" onClick={() => go('stock', 'low')}>See all stock →</button>
+        </header>
+        {low.length + out.length === 0 ? <p className="muted pad">Every shelf is well stocked.</p> : (
+          <ul className="restock">
+            {[...out, ...low].slice(0, 8).map((p) => (
+              <li key={p.id}>
+                <Art p={p} className="thumb" />
+                <div><b>{p.name}</b><small>{p.brand} · {p.size}</small></div>
+                <span className={`chip ${p.stock <= 0 ? 'out' : 'low'}`}>{p.stock <= 0 ? 'Out' : `${p.stock} left`}</span>
+                <button type="button" className="btn-line sm" onClick={() => adjustStock(p.id, 12)}>+12</button>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
     </>
   )
 }
@@ -286,7 +285,7 @@ function Stock({ list, filter, setFilter, onEdit }) {
           </tbody>
         </table>
       </div>
-      <p className="muted small-note">Press Enter or tap outside to save a number. A price above the MRP raises the MRP to match. Stock drops on its own when you add a WhatsApp order to the counter screen. Customers see changes after you publish.</p>
+      <p className="muted small-note">Press Enter or tap outside to save a number. A price above the MRP raises the MRP to match. Stock drops by itself with every order. Customers see your changes within a few seconds.</p>
     </>
   )
 }
@@ -300,6 +299,7 @@ function ProductForm({ editing, byId, done }) {
   const [tried, setTried] = useState(false)
   const [saved, setSaved] = useState('')
   const [photoErr, setPhotoErr] = useState('')
+  const [busy, setBusy] = useState(false)
   const set = (k) => (e) => setF((s) => ({ ...s, [k]: e.target.value }))
   const mrp = Number(f.mrp), price = Number(f.price), stock = Number(f.stock)
   const err = {
@@ -313,19 +313,17 @@ function ProductForm({ editing, byId, done }) {
   const ok = !Object.values(err).some(Boolean)
   const preview = { ...f, id: 'preview', name: f.name || 'Product name', brand: f.brand || 'Brand', size: f.size || 'Size', mrp: mrp || 0, price: price || 0, stock: Number.isFinite(stock) ? stock : 0 }
 
-  const submit = (e) => {
+  const submit = async (e) => {
     e.preventDefault()
     setTried(true)
     if (!ok) return
     const data = { name: f.name.trim(), brand: f.brand.trim(), aisle: f.aisle, size: f.size.trim(), mrp, price, stock, tag: f.tag.trim() || null, ta: f.ta.trim(), pack: f.pack, color: f.color, image: f.image || '' }
-    const full = 'The browser is out of space for photos. Remove a few uploaded photos and try again.'
-    if (src) {
-      if (updateProduct(src.id, data) === false) return setSaved(full)
-      setSaved(`Saved changes to ${data.name}.`)
-    } else {
-      if (!addProduct(data)) return setSaved(full)
-      setSaved(`${data.name} is now on the shelf in aisle ${AISLE[data.aisle].no}.`); setF({ ...BLANK, aisle: f.aisle }); setTried(false)
-    }
+    setBusy(true); setSaved('')
+    const error = src ? await updateProduct(src.id, data) : await addProduct(data)
+    setBusy(false)
+    if (error) return setSaved(`Not saved. ${error}`)
+    if (src) setSaved(`Saved changes to ${data.name}.`)
+    else { setSaved(`${data.name} is now on the shelf in aisle ${AISLE[data.aisle].no}.`); setF({ ...BLANK, aisle: f.aisle }); setTried(false) }
   }
   const Field = ({ k, label, hint, ...rest }) => (
     <label className={`fld ${tried && err[k] ? 'bad' : ''}`}>
@@ -385,9 +383,7 @@ function ProductForm({ editing, byId, done }) {
                 {f.image && <button type="button" className="link" onClick={() => setF((s) => ({ ...s, image: '' }))}>Remove photo</button>}
                 {photoErr && <em className="err">{photoErr}</em>}
                 <p className="muted small">
-                  Customers see the photo after you publish. For many photos, save each one in the project as{' '}
-                  <code>src/assets/products/{slugOf({ brand: f.brand || 'brand', name: f.name || 'name' })}.jpg</code>{' '}
-                  instead. Without a photo, the drawn pack below is used.
+                  Customers see the photo as soon as you save. Without a photo, the drawn pack below is used.
                 </p>
               </div>
             </div>
@@ -424,7 +420,7 @@ function ProductForm({ editing, byId, done }) {
                 Remove product
               </button>
             )}
-            <button type="submit" className="cta">{src ? 'Save changes' : 'Add to shelf'}</button>
+            <button type="submit" className="cta" disabled={busy}>{busy ? 'Saving…' : src ? 'Save changes' : 'Add to shelf'}</button>
           </div>
         </footer>
       </div>
@@ -453,33 +449,10 @@ function ProductForm({ editing, byId, done }) {
   )
 }
 
-/* ------------------------------------------------------------ publish */
-function Publish({ list }) {
-  if (!hasUnpublished(list)) return null
-  const download = () => {
-    const url = URL.createObjectURL(new Blob([catalogFile(list)], { type: 'application/json' }))
-    const a = document.createElement('a')
-    a.href = url; a.download = 'catalog.json'; a.click()
-    setTimeout(() => URL.revokeObjectURL(url), 1000)
-  }
-  return (
-    <section className="publish">
-      <div>
-        <b>Customers can’t see your latest changes yet</b>
-        <p>Download the catalog file, then upload it to the <code>src</code> folder on GitHub in place of the old <code>catalog.json</code>. The website updates in a minute or two.</p>
-      </div>
-      <div className="publish-act">
-        <button type="button" className="btn-line solid" onClick={download}>Download catalog file</button>
-        <button type="button" className="link" onClick={() => { if (confirm('Drop every change made on this device and go back to what customers see now?')) discardDraft() }}>Discard changes</button>
-      </div>
-    </section>
-  )
-}
-
 /* ------------------------------------------------------------ page */
 export default function Admin() {
-  const { list, byId } = useCat()
-  const orders = useOrders()
+  const { list, byId, error } = useCat()
+  const { list: allOrders, error: ordersError } = useOrders()
   const [tab, setTab] = useState('overview')
   const [filter, setFilter] = useState('all')
   const [editing, setEditing] = useState(null)
@@ -488,9 +461,9 @@ export default function Admin() {
   return (
     <div className="admin">
       <header className="track-top">
-        <a href="#/" className="back">← Shop</a>
+        <a href="/" className="back">← Shop</a>
         <p className="mini-board"><b>Jai Home Needs</b> <span>Admin</span></p>
-        <a href="#/counter" className="call">Orders</a>
+        <a href="/counter" className="call">Orders</a>
       </header>
 
       <nav className="adm-tabs" aria-label="Admin sections">
@@ -499,16 +472,16 @@ export default function Admin() {
         ))}
       </nav>
 
-      <Publish list={list} />
+      {(error || ordersError) && <p className="counter-msg bad" role="alert">{error || ordersError}</p>}
 
-      {tab === 'overview' && <Overview orders={orders} list={list} byId={byId} go={go} />}
+      {tab === 'overview' && <Overview orders={allOrders} list={list} byId={byId} go={go} />}
       {tab === 'stock' && <Stock list={list} filter={filter} setFilter={setFilter} onEdit={(id) => { setEditing(id); setTab('add'); window.scrollTo(0, 0) }} />}
       {tab === 'add' && <ProductForm key={editing || 'new'} editing={editing} byId={byId} done={() => go('stock')} />}
 
       <footer className="adm-foot">
         <p>{STORE.name} · {STORE.address} · {STORE.phone}</p>
         <div>
-          <button type="button" className="link" onClick={() => { if (confirm('Delete all orders and sales history on this device? This can’t be undone.')) clearShopOrders() }}>Clear orders</button>
+          <button type="button" className="link" onClick={signOut}>Sign out</button>
         </div>
       </footer>
     </div>

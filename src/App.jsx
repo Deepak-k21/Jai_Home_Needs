@@ -2,6 +2,8 @@ import React, { Suspense, lazy, useCallback, useEffect, useRef, useState } from 
 import { motion, AnimatePresence } from 'motion/react'
 import Shop from './Shop.jsx'
 import Order from './Order.jsx'
+import Staff from './Staff.jsx'
+import { usePath } from './nav.js'
 import Art from './Art.jsx'
 import { loadCart, saveCart, useCatalog, CatalogContext } from './store.js'
 
@@ -9,27 +11,14 @@ import { loadCart, saveCart, useCatalog, CatalogContext } from './store.js'
 const Counter = lazy(() => import('./Counter.jsx'))
 const Admin = lazy(() => import('./Admin.jsx'))
 
-const pageOf = (route) => ['order', 'counter', 'admin'].find((p) => route.startsWith(`/${p}`)) || 'shop'
-
-function useHash() {
-  const get = () => window.location.hash.replace(/^#/, '') || '/'
-  const [h, setH] = useState(get)
-  const page = useRef(pageOf(h))
-  useEffect(() => {
-    const on = () => {
-      const next = get()
-      setH(next)
-      // the bill and checkout open over the shop, so keep the customer's place on the shelves
-      if (pageOf(next) !== page.current) { page.current = pageOf(next); window.scrollTo(0, 0) }
-    }
-    window.addEventListener('hashchange', on)
-    return () => window.removeEventListener('hashchange', on)
-  }, [])
-  return h
-}
+const pageOf = (path) => ['order', 'counter', 'admin'].find((p) => path.toLowerCase().split('/')[1] === p) || 'shop'
 
 export default function App() {
-  const route = useHash()
+  const route = usePath()
+  const kind = pageOf(route)
+  // the bill and checkout open over the shop, so keep the customer's place on the shelves
+  const shown = useRef(kind)
+  useEffect(() => { if (shown.current !== kind) { shown.current = kind; window.scrollTo(0, 0) } }, [kind])
   const [cart, setCart] = useState(loadCart)
   const [flyers, setFlyers] = useState([])
   const cat = useCatalog()
@@ -39,6 +28,7 @@ export default function App() {
 
   // keep the bill honest when stock changes (another tab, admin edits, a placed order)
   useEffect(() => {
+    if (!cat.ready) return
     setCart((c) => {
       let changed = false
       const n = {}
@@ -50,7 +40,7 @@ export default function App() {
       }
       return changed ? n : c
     })
-  }, [cat.list]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [cat.list, cat.ready]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const setQty = useCallback((id, q) => {
     setCart((c) => {
@@ -82,10 +72,9 @@ export default function App() {
   const clear = useCallback(() => setCart({}), [])
 
   let page
-  const kind = pageOf(route)
   if (kind === 'order') page = <Order key={route} id={route.split('/')[2]} />
-  else if (kind === 'counter') page = <Counter code={route.startsWith('/counter/add/') ? route.slice(13) : ''} />
-  else if (kind === 'admin') page = <Admin />
+  else if (kind === 'counter') page = <Staff><Counter /></Staff>
+  else if (kind === 'admin') page = <Staff><Admin /></Staff>
   else page = <Shop route={route} cart={cart} add={add} setQty={setQty} clear={clear} />
 
   return (

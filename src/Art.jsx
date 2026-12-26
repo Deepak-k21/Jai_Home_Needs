@@ -4,8 +4,7 @@
 //   src/assets/products/<slug>.jpg   (also .jpeg .png .webp)
 // where <slug> is brand + name in lowercase-with-dashes, e.g. "aavin-toned-milk.jpg".
 // The admin page shows each product's slug.
-//
-// Photos uploaded from the admin page are kept in this browser only.
+// A photo uploaded on the admin page wins over the file.
 import React, { useState } from 'react'
 import Pack from './Pack.jsx'
 import KIND from './assets/photo-kind.json'
@@ -27,8 +26,8 @@ export default function Art({ p, className = '' }) {
   return <Pack p={p} className={className} />
 }
 
-/** shrink an uploaded photo so it fits comfortably in browser storage */
-export function fileToSmallDataUrl(file, max = 420) {
+/** shrink an uploaded photo before sending it */
+export function fileToSmallDataUrl(file, max = 420, quality = 0.82) {
   return new Promise((resolve, reject) => {
     const img = new Image()
     const url = URL.createObjectURL(file)
@@ -40,7 +39,7 @@ export function fileToSmallDataUrl(file, max = 420) {
       ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, c.width, c.height)
       ctx.drawImage(img, 0, 0, c.width, c.height)
       URL.revokeObjectURL(url)
-      resolve(c.toDataURL('image/jpeg', 0.82))
+      resolve(c.toDataURL('image/jpeg', quality))
     }
     img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('Could not read that image')) }
     img.src = url

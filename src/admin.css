@@ -218,3 +218,14 @@ img.thumb { mix-blend-mode: multiply; }
   .panel .stock-tbl td:nth-child(6) { padding-bottom: 8px; }
   .stock-tbl .link { min-height: 44px; min-width: 44px; }
 }
+.orders-panel { margin-bottom: 16px; }
+.orders-panel td .link { padding: 0; text-align: left; white-space: nowrap; }
+@media (max-width: 720px) {
+  .orders-panel .tbl, .orders-panel tbody { display: block; }
+  .orders-panel thead { display: none; }
+  .orders-panel tr { display: grid; grid-template-columns: 1fr auto; gap: 4px 12px; padding: 14px 18px; border-bottom: 1px solid var(--hair-2); }
+  .panel.orders-panel .tbl td { display: block; padding: 0; border: 0; }
+  .orders-panel td:nth-child(1), .orders-panel td:nth-child(3) { font-weight: 600; }
+  .orders-panel td:nth-child(2), .orders-panel td:nth-child(5), .orders-panel td:nth-child(7) { text-align: right; }
+  .panel.orders-panel .tbl td:nth-child(4) { display: none; }
+}

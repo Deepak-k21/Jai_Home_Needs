@@ -1,4 +1,5 @@
-[
+// Starting products, copied into the database the first time it is used. After that, change products in /admin.
+export const START = [
   {"id":"p1","aisle":"fresh","brand":"Aavin","name":"Toned milk","size":"500 ml","mrp":22,"price":22,"pack":"pouch","color":"#2f6db5","tag":null,"ta":"பால்","stock":12,"active":true},
   {"id":"p2","aisle":"fresh","brand":"Aavin","name":"Full cream milk","size":"500 ml","mrp":30,"price":30,"pack":"pouch","color":"#e07a1f","tag":null,"ta":"பால்","stock":3,"active":true},
   {"id":"p3","aisle":"fresh","brand":"Aavin","name":"Curd","size":"500 g","mrp":35,"price":33,"pack":"jar","color":"#3a7bc8","tag":null,"ta":"தயிர்","stock":40,"active":true},

@@ -1,46 +1,47 @@
 # Jai Home Needs: order from the shop
 
 Online ordering for **Jai Home Needs** (ஜெய் ஹோம் நீட்ஸ்), 151 Sathy Road, Valliampalayam Pirivu, Coimbatore 641035.
-There is no server. Orders reach the shop as WhatsApp messages.
 
 | Address | Who it is for |
 | --- | --- |
-| `/` | Customers: shop, bill, checkout |
-| `/counter` | Staff: orders to pack and send |
-| `/admin` | Owner: sales, stock and prices, add or edit products |
+| `/` | Customers: shop, bill, checkout, then `/order/...` to follow the order |
+| `/counter` | Staff: orders to pack and send, with a sound for new ones |
+| `/admin` | Owner: orders, sales, stock and prices, add or edit products |
 
-## How an order works
+`/counter` and `/admin` ask for the staff password.
 
-1. The customer picks UPI scan, UPI ID, or cash. Both UPI options need a payment screenshot.
-2. WhatsApp opens with the order written out. The customer presses send, then sends the screenshot in the same chat.
-3. Staff check that the money arrived in the bank or UPI app. A screenshot alone can be faked.
-4. Staff open the link at the end of the message. The order appears on the counter screen, and stock goes down.
+## Set up on Vercel (once)
 
-Orders and sales are kept in one browser, so always use the same phone or computer at the shop.
+1. In the Vercel project, open **Storage** and add **Supabase** (free plan), connected to this project.
+   It adds `POSTGRES_URL`. The tables and starting products are created on the first visit; there is no SQL to run.
+2. In **Settings > Environment Variables**, add `STAFF_PASSWORD`: a password of 8 or more letters and numbers. Never put it in this repo.
+3. **Redeploy**, so the site picks these up. Until then the shop can be browsed but not ordered from.
 
-## Set up before launch
+Changing `STAFF_PASSWORD` and redeploying signs every staff device out.
+
+## Before customers use it
 
 - **UPI QR:** save the picture as `src/assets/payment/upi-qr.png` (or `.jpg`).
-- **UPI ID:** `PAYMENT.upiId` in `src/data.js`.
-- **WhatsApp number, hours, delivery areas and charges:** `src/data.js`.
-- **Prices and stock:** in `/admin`, then publish as below. The starting numbers are placeholders.
+- **UPI ID, opening hours, delivery areas and charges:** `src/data.js`.
+- **Prices and stock:** `/admin`. The starting numbers are placeholders.
 
-## Publishing price, stock and product changes
+## Good to know
 
-Changes in `/admin` are a draft on that device. Press **Download catalog file**, then upload it to `src/` on GitHub in place of `catalog.json`. Vercel rebuilds the site by itself.
+- A payment screenshot can be faked. Tick "Payment received" only when the money shows in the bank or UPI app.
+- The counter and admin screens show the last 8 days. Orders are deleted after a year, payment screenshots after 30 days.
+- Supabase's free plan pauses a project after about a week with little use. The shop can then be looked at but not ordered from.
+  To wake it: Supabase dashboard > the project > **Resume project**. Nothing is lost.
+- The free plan has no automatic backups. In Supabase, orders are in the `shop` schema, table `orders`.
 
-The admin page has no login. A visitor who opens it can only change their own copy, never the live shop, and cannot see the shop's orders.
+## Code
 
-## Photos
-
-Files in `src/assets/products/` are named after brand and product, e.g. `aavin-toned-milk.jpg`. Sources and licences are in [PHOTO_CREDITS.md](PHOTO_CREDITS.md).
-
-## Run and deploy
+- `api/index.js` is the only server function; its logic is in `server/shop.js`, and the tables and connection in `server/db.js`.
+- `src/totals.js` works out the bill for both the site and the server. The server never trusts prices sent by a phone.
+- `server/catalog.js` holds the starting products, copied to the database once.
+- Photos in `src/assets/products/` are named after brand and product, e.g. `aavin-toned-milk.jpg`. Sources and licences are in [PHOTO_CREDITS.md](PHOTO_CREDITS.md).
 
 ```bash
 npm install
-npm run dev      # http://localhost:5180
-npm run build    # production build in dist/
+npm run dev      # http://localhost:5180, with a throwaway database; staff password: local-only-1234
+npm run build
 ```
-
-Import the repo in Vercel; `vercel.json` has the settings.

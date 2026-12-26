@@ -1,18 +1,38 @@
-// Counter screen for shop staff. Orders arrive by opening the link in a customer's WhatsApp message.
+// Counter screen for shop staff: new orders arrive here by themselves.
 import React, { useEffect, useRef, useState } from 'react'
-import { inr, STORE } from './data.js'
-import { useOrders, updateOrder, addShopOrder, cancelOrder, useCat, STAGES, dayTime } from './store.js'
-import { readShopLink, replyUrl, isUpi, payLabel } from './order.js'
+import { inr, STORE, isUpi, payLabel } from './data.js'
+import { useOrders, changeOrder, loadProof, signOut, STAGES, dayTime } from './store.js'
 
 const NEXT = {
   deliver: ['Mark packed', 'Hand to rider', 'Mark delivered'],
   pickup: ['Start packing', 'Mark ready', 'Mark collected'],
 }
 
+export function Proof({ id }) {
+  const [state, setState] = useState('')
+  const [url, setUrl] = useState(null)
+  const open = async () => {
+    setState('Opening…')
+    try { const u = await loadProof(id); setUrl(u); setState(u ? '' : 'The screenshot is older than 30 days and was removed.') } catch (e) { setState(e.message) }
+  }
+  return (
+    <>
+      <button type="button" className="link" onClick={open}>{state || 'See payment screenshot'}</button>
+      {url && (
+        <div className="proof-view" role="dialog" aria-modal="true" aria-label={`Payment screenshot for ${id}`} onClick={() => setUrl(null)}>
+          <img src={url} alt={`Payment screenshot for ${id}`} />
+          <button type="button" className="btn-line" autoFocus>Close</button>
+        </div>
+      )}
+    </>
+  )
+}
+
 function Ticket({ o }) {
+  const [busy, setBusy] = useState(false)
   const s = o.stage
   const upi = isUpi(o.pay)
-  const differs = o.unknown > 0 || o.claimed !== o.totals.grand
+  const change = async (c) => { setBusy(true); await changeOrder(o.id, c); setBusy(false) }
   return (
     <article className={`ticket st-${s}`}>
       <header>
@@ -24,7 +44,6 @@ function Ticket({ o }) {
       <ul>
         {o.items.map((it) => <li key={it.id}><span className="tnum">{it.q}×</span> {it.brand} {it.name} <small>{it.size}</small></li>)}
       </ul>
-      {differs && <p className="t-flag">Check the total: the customer saw {inr(o.claimed)}, prices here give {inr(o.totals.grand)}.{o.unknown > 0 ? ` ${o.unknown} item(s) are not in this catalog; see the message.` : ''}</p>}
       {o.bag && <p className="t-flag">Pack in manjapai cloth bag</p>}
       {o.customer.note && <p className="t-flag">Note: {o.customer.note}</p>}
       <footer>
@@ -32,46 +51,73 @@ function Ticket({ o }) {
         <span className="t-time tnum">{dayTime(o.createdAt)}</span>
       </footer>
       {o.when !== 'now' && <p className="t-who">For {o.when}</p>}
-      {upi && (
-        <label className={`t-paid ${o.paid ? 'ok' : ''}`}>
-          <input type="checkbox" checked={!!o.paid} onChange={(e) => updateOrder(o.id, { paid: e.target.checked })} />
-          <span>{o.paid ? 'Payment received' : 'Tick once the money shows in your bank or UPI app'}</span>
-        </label>
+      {upi && !o.cancelled && (
+        <>
+          <Proof id={o.id} />
+          <label className={`t-paid ${o.paid ? 'ok' : ''}`}>
+            <input type="checkbox" checked={o.paid} disabled={busy || s > 0} onChange={(e) => change({ paid: e.target.checked })} />
+            <span>{o.paid ? 'Payment received' : 'Tick once the money shows in your bank or UPI app'}</span>
+          </label>
+        </>
       )}
       <div className="t-stage">
-        <span>{STAGES[o.mode][s]}</span>
-        {s < 3 && <button type="button" disabled={upi && !o.paid} onClick={() => updateOrder(o.id, { stage: s + 1 })}>{NEXT[o.mode][s]}</button>}
+        <span>{o.cancelled ? 'Cancelled' : STAGES[o.mode][s]}</span>
+        {s < 3 && !o.cancelled && <button type="button" disabled={busy || (upi && !o.paid)} onClick={() => change({ stage: s + 1 })}>{NEXT[o.mode][s]}</button>}
       </div>
-      <div className="t-more">
-        <a className="link" href={replyUrl(o)} target="_blank" rel="noreferrer">Tell customer on WhatsApp</a>
-        {s < 3 && <button type="button" className="link" onClick={() => { if (confirm(`Cancel ${o.id}? Its items go back into stock.`)) cancelOrder(o.id) }}>Cancel</button>}
-      </div>
+      {s < 3 && !o.cancelled && (
+        <div className="t-more">
+          <a className="link" href={`tel:+91${o.customer.phone}`}>Call customer</a>
+          <button type="button" className="link" disabled={busy} onClick={() => { if (confirm(`Cancel ${o.id}? The customer will see it as cancelled and the items go back into stock.`)) change({ cancel: true }) }}>Cancel order</button>
+        </div>
+      )}
     </article>
   )
 }
 
-export default function Counter({ code }) {
-  const orders = useOrders()
-  const { byId } = useCat()
-  const [msg, setMsg] = useState('')
-  const handled = useRef('')
+/** a short two-note chime for new orders; browsers allow sound only after the first tap on the page */
+function useChime(orders, ready) {
+  const ctx = useRef(null)
+  const seen = useRef(null)
+  const [muted, setMuted] = useState(true)
+  useEffect(() => {
+    const AC = window.AudioContext || window.webkitAudioContext
+    if (!AC) return
+    const c = ctx.current = new AC()
+    const sync = () => setMuted(c.state !== 'running')
+    const wake = () => c.resume().then(sync).catch(() => {})
+    c.onstatechange = sync; sync()
+    document.addEventListener('pointerdown', wake)
+    return () => { document.removeEventListener('pointerdown', wake); c.close() }
+  }, [])
+  useEffect(() => {
+    if (!ready) return
+    const fresh = seen.current && orders.some((o) => !seen.current.has(o.id))
+    seen.current = new Set(orders.map((o) => o.id))
+    const c = ctx.current
+    if (!fresh || c?.state !== 'running') return
+    [[660, 0], [880, 0.18], [660, 0.5], [880, 0.68]].forEach(([hz, at]) => {
+      const o = c.createOscillator(), g = c.createGain(), t = c.currentTime + at
+      o.frequency.value = hz; o.connect(g).connect(c.destination)
+      g.gain.setValueAtTime(0.35, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.3)
+      o.start(t); o.stop(t + 0.3)
+    })
+  }, [orders, ready])
+  return muted
+}
+
+export default function Counter() {
+  const { list: orders, ready, error } = useOrders({ always: true })
+  const muted = useChime(orders, ready)
+  const live = orders.filter((o) => o.stage < 3 && !o.cancelled)
+  const past = orders.filter((o) => o.stage >= 3 || o.cancelled)
+  const today = orders.filter((o) => !o.cancelled && new Date(o.createdAt).toDateString() === new Date().toDateString())
+  const waiting = live.filter((o) => o.stage === 0).length
 
   useEffect(() => {
-    if (!code) { handled.current = ''; return }
-    if (handled.current === code) return
-    handled.current = code
-    const o = readShopLink(code, byId)
-    const r = o && addShopOrder(o)
-    setMsg(!o ? 'That order link is broken or incomplete. Use the details in the WhatsApp message instead.'
-      : r === 'known' ? `${o.id} is already on this screen.`
-        : r === 'full' ? 'This browser is out of space. Clear old orders in the admin page, then open the link again.'
-          : `${o.id} added.`)
-    window.location.replace('#/counter')
-  }, [code, byId])
-
-  const live = orders.filter((o) => o.stage < 3)
-  const past = orders.filter((o) => o.stage >= 3)
-  const today = orders.filter((o) => new Date(o.createdAt).toDateString() === new Date().toDateString())
+    const was = document.title
+    document.title = waiting ? `(${waiting}) new · Counter` : 'Counter · Jai Home Needs'
+    return () => { document.title = was }
+  }, [waiting])
 
   return (
     <div className="counter">
@@ -85,24 +131,26 @@ export default function Counter({ code }) {
           <span><b>{today.length}</b> today</span>
           <span><b>{inr(today.reduce((s, o) => s + o.totals.grand, 0))}</b> billed today</span>
         </div>
-        <a href="#/admin" className="back">Admin →</a>
+        <a href="/admin" className="back">Admin →</a>
       </header>
-      {msg && <p className="counter-msg" role="status">{msg}</p>}
+      {error && <p className="counter-msg bad" role="alert">{error}</p>}
+      {muted && <p className="counter-msg">Tap anywhere to turn on the new-order sound.</p>}
 
-      {orders.length === 0 && (
+      {ready && live.length === 0 && (
         <div className="counter-empty">
-          <p>No orders on this device yet.</p>
-          <p>Each WhatsApp order ends with a link. Open it on this device and the order appears here. Always use the same phone or computer, and the same browser.</p>
+          <p>No orders waiting.</p>
+          <p>Keep this page open. New orders show up here within about 15 seconds, with a sound.</p>
         </div>
       )}
+      {!ready && !error && <p className="loading">Getting orders…</p>}
 
       {live.length > 0 && <h2 className="counter-h">To pack and send</h2>}
       <div className="tickets">{live.map((o) => <Ticket key={o.id} o={o} />)}</div>
 
-      {past.length > 0 && <h2 className="counter-h">Done</h2>}
+      {past.length > 0 && <h2 className="counter-h">Done in the last 8 days</h2>}
       <div className="tickets dim">{past.map((o) => <Ticket key={o.id} o={o} />)}</div>
 
-      <p className="counter-foot">{STORE.address} · {STORE.phone}</p>
+      <p className="counter-foot">{STORE.address} · {STORE.phone} · <button type="button" className="link" onClick={signOut}>Sign out</button></p>
     </div>
   )
 }
